@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Séance 6 — Copie mémoire et limites du clonage RFID</title>
+<style>
+:root{
+  --bg:#f4f2ec; --surface:#ffffff; --surface-2:#eceae2;
+  --text:#1b1f1d; --text-dim:#5b6460; --accent:#0f6b5c; --accent-2:#b5742a;
+  --border:#dcd8cb; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6;padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.2rem;padding-top:calc(.9rem + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header h1{font-size:1rem;margin:0}header h1 span{color:var(--accent);font-family:var(--mono);font-size:.85rem;display:block;font-weight:600}
+header a.back{font-size:.78rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);padding:.3rem .7rem;border-radius:999px}
+main{max-width:760px;margin:0 auto;padding:2rem 1.2rem 5rem}h2{font-size:1.1rem;color:var(--accent-2);text-transform:uppercase;letter-spacing:.06em;margin:2.2rem 0 .8rem}
+h2.titre{color:var(--text);text-transform:none;letter-spacing:0;font-size:1.5rem;margin:.6rem 0 0}h3{font-size:.95rem;color:var(--accent);margin:1.3rem 0 .4rem}h3:first-child{margin-top:0}
+p{margin:.5rem 0}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem}
+.badge{display:inline-block;font-family:var(--mono);font-size:.72rem;background:var(--surface-2);color:var(--accent);padding:.2rem .6rem;border-radius:6px}.badge.materiel{color:var(--accent-2)}
+.meta-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.livrable{margin-top:1.5rem;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.livrable b{color:var(--accent)}.alerte{margin:1rem 0;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}.alerte b{color:var(--accent-2)}
+.resultat{margin:.6rem 0;padding:.6rem .9rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:.9rem}.resultat b{color:var(--accent)}
+ol,ul{margin:.4rem 0;padding-left:1.2rem}li{margin-bottom:.4rem}code{font-family:var(--mono);font-size:.85em;background:var(--surface-2);padding:.1rem .3rem;border-radius:4px}
+pre{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;font-family:var(--mono);font-size:.75rem;line-height:1.5;margin:.6rem 0}pre code{background:none;padding:0;font-size:inherit}
+.overflow{overflow-x:auto;margin-top:.5rem}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}.note{font-size:.85rem;color:var(--text-dim)}
+.nav-foot{display:flex;justify-content:space-between;margin-top:2.5rem;font-size:.85rem}.nav-foot a{color:var(--text-dim);text-decoration:none}.nav-foot a:hover{color:var(--accent)}
+.dump{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;font-family:var(--mono);font-size:.74rem;overflow-x:auto;white-space:pre;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>Séance 6<span>Sécurité RFID</span></h1><a class="back" href="index.html">← Accueil</a></header>
+<main>
+  <div class="meta-row">
+    <span class="badge">1h30</span>
+    <span class="badge materiel">🧰 Arduino Uno · RC522 · 2 cartes MIFARE Classic 1K</span>
+  </div>
+  <h2 class="titre">Copie mémoire et limites du clonage RFID</h2>
+  <p class="note">Fil rouge : après avoir lu l'UID en séance 4 et modifié un bloc mémoire en séance 5, vous allez transférer une donnée d'une carte vers une autre, puis tester les limites de cette copie sur le contrôle d'accès.</p>
+
+  <div class="alerte"><b>Point essentiel :</b> avec un RC522 et des cartes MIFARE Classic 1K standard, vous pouvez copier des blocs de données accessibles, mais pas modifier l'UID d'une carte d'origine. Cette séance réalise donc une <b>copie partielle de mémoire</b>, pas un clonage complet de carte. Le terme « clonage » sera analysé à la fin.</div>
+
+  <h2>Déroulé</h2>
+  <div class="card"><div class="overflow"><table>
+    <tr><th>Durée</th><th>Contenu</th></tr>
+    <tr><td>10 min</td><td>Rappel : UID, mémoire, authentification et limites du matériel</td></tr>
+    <tr><td>25 min</td><td>Lecture d'un bloc sur la carte source</td></tr>
+    <tr><td>20 min</td><td>Écriture du même bloc sur une seconde carte</td></tr>
+    <tr><td>15 min</td><td>Comparaison des cartes et test du contrôle d'accès de la séance 4</td></tr>
+    <tr><td>15 min</td><td>Analyse : copie mémoire ou véritable clonage ?</td></tr>
+    <tr><td>5 min</td><td>Finalisation du livrable</td></tr>
+  </table></div></div>
+
+  <h2>Rappel de cours</h2>
+  <div class="card">
+    <h3>1. Une carte contient plusieurs informations distinctes</h3>
+    <ul>
+      <li><b>UID :</b> identifiant présenté par la carte lors de la communication avec le lecteur.</li>
+      <li><b>Données applicatives :</b> informations enregistrées dans les blocs mémoire.</li>
+      <li><b>Clés et bits d'accès :</b> mécanismes qui contrôlent l'accès aux secteurs.</li>
+    </ul>
+    <h3>2. Copier les données ne signifie pas copier l'identité</h3>
+    <p>Deux cartes peuvent contenir les mêmes données dans un bloc tout en conservant des UID différents. Un lecteur qui vérifie uniquement l'UID continuera donc à distinguer les deux cartes.</p>
+    <h3>3. Limite du RC522</h3>
+    <p>Le RC522 permet de lire et d'écrire les blocs accessibles d'une carte MIFARE Classic. Il ne permet pas, à lui seul, de modifier le bloc fabricant et l'UID d'une carte MIFARE Classic standard. Les cartes dites « Magic » ou des équipements spécialisés constituent un cas différent, hors du matériel utilisé dans cette séance.</p>
+  </div>
+
+  <h2>Atelier</h2>
+  <div class="card">
+    <p><b>Objectif :</b> transférer le contenu du bloc 4 de la carte source vers le bloc 4 d'une carte cible, vérifier le résultat, puis observer la réaction du contrôle d'accès de la séance 4.</p>
+    <div class="alerte"><b>Pré-requis :</b> disposer de deux cartes MIFARE Classic 1K. La carte source est celle utilisée en séance 5, avec le texte écrit dans le bloc 4. La carte cible doit être une seconde carte compatible, dont le bloc 4 est accessible en écriture avec la clé utilisée.</div>
+    <p class="note">Le câblage reste identique aux séances précédentes : RC522 alimenté en 3,3 V, RST sur D9, SDA/SS sur D10, MOSI sur D11, MISO sur D12 et SCK sur D13.</p>
+
+    <h3>Étape 1 — Préparer les deux cartes</h3>
+    <ol>
+      <li>Identifiez la carte source : c'est celle sur laquelle vous avez écrit le texte <code>RFID SECURITE</code> en séance 5.</li>
+      <li>Identifiez la carte cible : elle recevra une copie du bloc 4.</li>
+      <li>Avec le programme DumpInfo, relevez les deux UID et vérifiez que les deux cartes sont bien reconnues comme MIFARE Classic 1K.</li>
+      <li>Vérifiez que le bloc 4 de la carte source contient les données de la séance 5 et que le bloc 4 de la carte cible peut être écrit.</li>
+    </ol>
+    <div class="resultat">✓ À noter : les deux UID doivent être différents. Ne modifiez jamais le bloc 0 ni les blocs trailer pendant cet atelier.</div>
+
+    <h3>Étape 2 — Copier le bloc 4</h3>
+    <p>Le programme ci-dessous fonctionne en deux temps depuis le moniteur série réglé sur <b>9600 bauds</b> : envoyez <code>S</code> pour lire la carte source, retirez-la, puis envoyez <code>C</code> pour écrire les données sur la carte cible.</p>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key key;
+
+byte dataBlock[16];
+bool sourceRead = false;
+
+bool waitForCard() {
+  while (!rfid.PICC_IsNewCardPresent()) delay(50);
+  if (!rfid.PICC_ReadCardSerial()) return false;
+  return true;
+}
+
+bool authenticateBlock(byte block) {
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, block, &amp;key, &amp;(rfid.uid));
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print(F("Échec authentification : "));
+    Serial.println(rfid.GetStatusCodeName(status));
+    return false;
+  }
+  return true;
+}
+
+void stopCard() {
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+}
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  for (byte i = 0; i &lt; 6; i++) key.keyByte[i] = 0xFF;
+
+  Serial.println(F("COPIE DU BLOC 4 - MIFARE CLASSIC"));
+  Serial.println(F("Envoyer S pour lire la carte SOURCE."));
+}
+
+void loop() {
+  if (!Serial.available()) return;
+  char command = Serial.read();
+
+  if (command == 'S' || command == 's') {
+    Serial.println(F("Présentez la carte SOURCE..."));
+    if (!waitForCard()) return;
+
+    Serial.print(F("UID source : "));
+    for (byte i = 0; i &lt; rfid.uid.size; i++) {
+      if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+      Serial.print(rfid.uid.uidByte[i], HEX);
+      Serial.print(' ');
+    }
+    Serial.println();
+
+    const byte block = 4;
+    if (authenticateBlock(block)) {
+      byte buffer[18];
+      byte size = sizeof(buffer);
+      MFRC522::StatusCode status = rfid.MIFARE_Read(block, buffer, &amp;size);
+
+      if (status == MFRC522::STATUS_OK) {
+        for (byte i = 0; i &lt; 16; i++) dataBlock[i] = buffer[i];
+        sourceRead = true;
+        Serial.print(F("Bloc 4 lu : "));
+        for (byte i = 0; i &lt; 16; i++) {
+          if (dataBlock[i] &lt; 0x10) Serial.print('0');
+          Serial.print(dataBlock[i], HEX);
+          Serial.print(' ');
+        }
+        Serial.println();
+        Serial.println(F("Retirez la carte source, puis envoyez C."));
+      } else {
+        Serial.println(F("Erreur pendant la lecture."));
+      }
+    }
+    stopCard();
+  }
+
+  if (command == 'C' || command == 'c') {
+    if (!sourceRead) {
+      Serial.println(F("Aucune donnée en mémoire. Envoyez d'abord S."));
+      return;
+    }
+
+    Serial.println(F("Présentez la carte CIBLE..."));
+    if (!waitForCard()) return;
+
+    Serial.print(F("UID cible : "));
+    for (byte i = 0; i &lt; rfid.uid.size; i++) {
+      if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+      Serial.print(rfid.uid.uidByte[i], HEX);
+      Serial.print(' ');
+    }
+    Serial.println();
+
+    const byte block = 4;
+    if (authenticateBlock(block)) {
+      MFRC522::StatusCode status = rfid.MIFARE_Write(block, dataBlock, 16);
+      if (status == MFRC522::STATUS_OK) {
+        Serial.println(F("Écriture du bloc 4 réussie."));
+        Serial.println(F("Relancez DumpInfo pour vérifier la carte cible."));
+        sourceRead = false;
+      } else {
+        Serial.print(F("Échec écriture : "));
+        Serial.println(rfid.GetStatusCodeName(status));
+      }
+    }
+    stopCard();
+  }
+}</code></pre>
+    <div class="resultat"><b>Résultat attendu :</b> le moniteur série affiche les 16 octets lus sur la source, puis confirme l'écriture sur la cible. La carte cible contient désormais une copie du contenu du bloc 4.</div>
+    <div class="alerte"><b>Attention :</b> ce programme ne copie qu'un seul bloc de données (bloc 4). Il ne copie ni l'UID, ni les clés, ni les bits d'accès, ni l'ensemble de la mémoire.</div>
+
+    <h3>Étape 3 — Vérifier la copie</h3>
+    <ol>
+      <li>Présentez la carte cible et relancez DumpInfo.</li>
+      <li>Repérez le bloc 4 et comparez ses 16 octets avec ceux relevés sur la carte source.</li>
+      <li>Comparez ensuite les UID des deux cartes.</li>
+    </ol>
+    <div class="overflow"><table>
+      <tr><th>Élément</th><th>Carte source</th><th>Carte cible</th></tr>
+      <tr><td>UID</td><td>À relever</td><td>À relever</td></tr>
+      <tr><td>Contenu du bloc 4</td><td>À relever</td><td>À relever</td></tr>
+      <tr><td>UID identiques ?</td><td colspan="2">Oui / Non</td></tr>
+      <tr><td>Bloc 4 identique ?</td><td colspan="2">Oui / Non</td></tr>
+    </table></div>
+    <div class="resultat">✓ Résultat attendu : le contenu du bloc 4 est identique, mais les UID restent différents.</div>
+
+    <h3>Étape 4 — Tester le contrôle d'accès de la séance 4</h3>
+    <p>Rebranchez ou rechargez le programme de contrôle d'accès réalisé en séance 4, qui compare l'UID présenté à une liste blanche.</p>
+    <ol>
+      <li>Présentez la carte source : relevez la réaction du système.</li>
+      <li>Présentez la carte cible : relevez la réaction du système.</li>
+      <li>Expliquez pourquoi les deux cartes ne produisent pas le même résultat, alors que le bloc 4 contient les mêmes données.</li>
+    </ol>
+    <div class="resultat">✓ Résultat attendu : si seule la carte source figure dans la liste blanche, elle est acceptée et la carte cible est refusée. Le contrôle porte sur l'UID, pas sur le contenu du bloc 4.</div>
+
+    <h3>Étape 5 — Analyse et conclusion</h3>
+    <p>Répondez aux questions suivantes dans votre compte rendu :</p>
+    <ol>
+      <li>Quelles informations avez-vous réussi à copier ?</li>
+      <li>Quelles informations n'ont pas été copiées ?</li>
+      <li>Pourquoi la carte cible est-elle refusée par le contrôle d'accès de la séance 4 ?</li>
+      <li>La copie du bloc 4 suffit-elle à fabriquer un clone fonctionnel de la carte source ? Justifiez.</li>
+      <li>Quel élément matériel ou quelle capacité supplémentaire serait nécessaire pour reproduire également l'UID d'une carte standard ?</li>
+    </ol>
+  </div>
+
+  <h2>À retenir</h2>
+  <div class="card">
+    <ul>
+      <li>Une copie de données mémoire n'est pas nécessairement un clonage de carte.</li>
+      <li>Le contenu d'un bloc peut être identique sur deux cartes dont les UID sont différents.</li>
+      <li>Un contrôle d'accès fondé uniquement sur l'UID reste fragile : l'UID est un identifiant, pas une preuve cryptographique d'identité.</li>
+      <li>Le RC522 utilisé dans ces séances ne permet pas de modifier l'UID d'une carte MIFARE Classic standard.</li>
+    </ul>
+    <p class="note">La séance met en évidence une limite de l'approche « UID seul ». Elle ne démontre pas qu'une carte MIFARE Classic est sécurisée : les mécanismes cryptographiques de cette famille sont anciens et ne doivent pas être considérés comme une solution moderne de haute sécurité.</p>
+  </div>
+
+  <div class="livrable"><b>Livrable :</b> tableau comparatif des deux cartes (UID et bloc 4), captures du moniteur série et des dumps avant/après, résultat du test du contrôle d'accès, réponses aux cinq questions d'analyse et conclusion distinguant copie mémoire et clonage complet.</div>
+
+  <h2>Glossaire de la séance</h2>
+  <div class="card"><div class="overflow"><table>
+    <tr><th>Terme</th><th>Signification</th></tr>
+    <tr><td><b>UID</b></td><td>Identifiant de la carte présenté au lecteur.</td></tr>
+    <tr><td><b>Bloc</b></td><td>Unité de mémoire de 16 octets sur une MIFARE Classic 1K.</td></tr>
+    <tr><td><b>Copie mémoire</b></td><td>Transfert du contenu d'un ou plusieurs blocs vers une autre carte.</td></tr>
+    <tr><td><b>Clonage complet</b></td><td>Reproduction des éléments nécessaires pour qu'une autre carte se comporte comme la carte d'origine dans le système visé.</td></tr>
+    <tr><td><b>Liste blanche</b></td><td>Liste des identifiants autorisés par le système de contrôle d'accès.</td></tr>
+  </table></div></div>
+
+  <div class="nav-foot"><a href="seance-5.html">← Séance 5</a><a href="seance-7.html">Séance 7 →</a></div>
+</main>
+</body>
+</html>
