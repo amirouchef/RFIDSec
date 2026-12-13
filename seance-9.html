@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Séance 9 — Lancement du projet de fin de module</title>
+<style>
+:root{
+  --bg:#f4f2ec; --surface:#ffffff; --surface-2:#eceae2;
+  --text:#1b1f1d; --text-dim:#5b6460; --accent:#0f6b5c; --accent-2:#b5742a;
+  --border:#dcd8cb; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6;padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.2rem;padding-top:calc(.9rem + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header h1{font-size:1rem;margin:0}header h1 span{color:var(--accent);font-family:var(--mono);font-size:.85rem;display:block;font-weight:600}
+header a.back{font-size:.78rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);padding:.3rem .7rem;border-radius:999px}
+main{max-width:760px;margin:0 auto;padding:2rem 1.2rem 5rem}h2{font-size:1.1rem;color:var(--accent-2);text-transform:uppercase;letter-spacing:.06em;margin:2.2rem 0 .8rem}
+h2.titre{color:var(--text);text-transform:none;letter-spacing:0;font-size:1.5rem;margin:.6rem 0 0}h3{font-size:.95rem;color:var(--accent);margin:1.3rem 0 .4rem}h3:first-child{margin-top:0}
+p{margin:.5rem 0}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem}
+.badge{display:inline-block;font-family:var(--mono);font-size:.72rem;background:var(--surface-2);color:var(--accent);padding:.2rem .6rem;border-radius:6px}.badge.materiel{color:var(--accent-2)}
+.meta-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.livrable{margin-top:1.5rem;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.livrable b{color:var(--accent)}.alerte{margin:1rem 0;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}.alerte b{color:var(--accent-2)}
+.resultat{margin:.6rem 0;padding:.6rem .9rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:.9rem}.resultat b{color:var(--accent)}
+.objectif{margin:.6rem 0 1rem;padding:.7rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}
+.objectif b{color:var(--accent-2);display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem}
+.objectif ul{margin:.2rem 0 0;padding-left:1.1rem}.objectif li{margin-bottom:.2rem}
+ol,ul{margin:.4rem 0;padding-left:1.2rem}li{margin-bottom:.4rem}code{font-family:var(--mono);font-size:.85em;background:var(--surface-2);padding:.1rem .3rem;border-radius:4px}
+.overflow{overflow-x:auto;margin-top:.5rem}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}.note{font-size:.85rem;color:var(--text-dim)}
+.nav-foot{display:flex;justify-content:space-between;margin-top:2.5rem;font-size:.85rem}.nav-foot a{color:var(--text-dim);text-decoration:none}.nav-foot a:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>Séance 9<span>Sécurité RFID</span></h1><a class="back" href="index.html">← Accueil</a></header>
+<main>
+  <div class="meta-row">
+    <span class="badge">1h30</span>
+    <span class="badge materiel">🧰 Rien de nouveau — séance de cadrage, pas de manipulation matérielle</span>
+  </div>
+  <h2 class="titre">Lancement du projet de fin de module</h2>
+  <p class="note">Fil rouge : les séances 4 à 8 vous ont donné les briques techniques (authentification, défense en profondeur, journalisation). Vous allez maintenant choisir un projet qui les réinvestit, et produire un cadrage précis avant de commencer à développer.</p>
+
+  <h2>Objectifs de la séance</h2>
+  <div class="card">
+    <p>À l'issue de cette séance, votre groupe doit être capable de :</p>
+    <ul>
+      <li>Avoir choisi un sujet de projet (parmi les thèmes proposés, ou une proposition personnalisée validée).</li>
+      <li>Formuler des objectifs de projet clairs, distinguant ce qui est attendu au minimum (MVP) de ce qui serait un bonus.</li>
+      <li>Identifier où se situent les notions de sécurité vues en cours (authentification, défense en profondeur, journalisation) dans l'architecture envisagée.</li>
+      <li>Répartir les rôles au sein du groupe et estimer un jalonnement réaliste.</li>
+      <li>Identifier à l'avance les risques techniques les plus probables du projet choisi.</li>
+    </ul>
+  </div>
+
+  <h2>Déroulé</h2>
+  <div class="card"><div class="overflow"><table>
+    <tr><th>Durée</th><th>Contenu</th></tr>
+    <tr><td>10 min</td><td>Rappel des thèmes proposés et des modalités du projet</td></tr>
+    <tr><td>15 min</td><td>Étape 1 — Constitution des groupes et choix du sujet</td></tr>
+    <tr><td>30 min</td><td>Étape 2 — Rédaction du cahier des charges court</td></tr>
+    <tr><td>20 min</td><td>Étape 3 — Esquisse d'architecture et repérage des couches de sécurité</td></tr>
+    <tr><td>10 min</td><td>Étape 4 — Identification des risques techniques</td></tr>
+    <tr><td>5 min</td><td>Dépôt du livrable</td></tr>
+  </table></div></div>
+
+  <h2>Rappel des thèmes proposés</h2>
+  <div class="card">
+    <ol>
+      <li><b>Système de contrôle d'accès avec journal centralisé</b> — historique en base, interface web de consultation et de statistiques.</li>
+      <li><b>Gestion de badges avec interface d'administration</b> — liste blanche stockée en base, administrable sans reprogrammer l'Arduino.</li>
+      <li><b>Pointeuse / présence avec tableau de bord</b> — suivi des entrées/sorties, calcul de temps de présence.</li>
+      <li><b>Démonstrateur de sécurité : API vulnérable puis sécurisée</b> — construire une API fragile, puis la corriger (requêtes préparées, authentification).</li>
+      <li><b>Détection de tailgating par capteur ultrason</b> — coupler le contrôle RFID à une détection de double-franchissement.</li>
+      <li><b>Distance bounding contre attaque par relais</b> — exiger une proximité physique mesurée en plus de l'authentification.</li>
+      <li><b>Authentification multi-facteur RFID + code PIN</b> — comparer « quelque chose que j'ai » et « quelque chose que je sais ».</li>
+    </ol>
+    <p class="note">Une proposition personnalisée (reconnaissance faciale, commande vocale, ou toute autre intégration d'IA en lien avec le contrôle d'accès) est acceptée si elle reste réalisable dans le temps et avec le matériel disponibles — à faire valider avant de vous engager dessus.</p>
+  </div>
+
+  <h2>Atelier</h2>
+  <div class="card">
+    <p><b>Objectif général :</b> repartir de cette séance avec un sujet choisi, un cahier des charges court mais précis, et une première esquisse d'architecture — pas encore de code à ce stade.</p>
+
+    <h3>Étape 1 — Constituer le groupe et choisir le sujet</h3>
+    <div class="objectif"><b>🎯 Objectif de l'étape</b>
+      <ul>
+        <li>Former un groupe de travail pour la durée du projet.</li>
+        <li>Choisir un sujet parmi ceux proposés, ou faire valider une proposition personnalisée.</li>
+      </ul>
+    </div>
+    <p>Constituez votre groupe selon les modalités annoncées (taille, composition). Choisissez un sujet dans la liste ci-dessus, ou soumettez votre propre idée pour validation immédiate si elle s'articule avec les notions de sécurité du cours.</p>
+
+    <h3>Étape 2 — Rédiger le cahier des charges court</h3>
+    <div class="objectif"><b>🎯 Objectif de l'étape</b>
+      <ul>
+        <li>Clarifier ce que le projet doit faire au minimum, et ce qui serait un bonus si le temps le permet.</li>
+        <li>Éviter l'écueil le plus fréquent d'un projet mal cadré : viser trop large dès le départ.</li>
+      </ul>
+    </div>
+    <p>Rédigez, en une page maximum, les rubriques suivantes :</p>
+    <ul>
+      <li><b>Sujet choisi</b> et membres du groupe.</li>
+      <li><b>Objectif général</b> du projet, en une ou deux phrases.</li>
+      <li><b>Fonctionnalités minimales (MVP)</b> : ce qui doit absolument fonctionner pour que le projet soit considéré comme abouti.</li>
+      <li><b>Fonctionnalités bonus</b> : ce qui serait ajouté si le temps le permet, mais qui n'est pas indispensable.</li>
+      <li><b>Technologies envisagées</b> (langage, base de données, framework web, matériel additionnel si besoin).</li>
+      <li><b>Répartition des rôles</b> entre les membres du groupe.</li>
+    </ul>
+
+    <h3>Étape 3 — Esquisser l'architecture et repérer la sécurité</h3>
+    <div class="objectif"><b>🎯 Objectif de l'étape</b>
+      <ul>
+        <li>Représenter schématiquement les composants du système et leurs échanges.</li>
+        <li>Identifier explicitement où se situent l'authentification, la défense en profondeur et la journalisation dans votre projet — ces notions ne sont pas optionnelles, elles font partie de l'évaluation.</li>
+      </ul>
+    </div>
+    <p>Dessinez un schéma simple (à main levée ou avec l'outil de votre choix) montrant les composants de votre système (ex. : lecteur RFID → microcontrôleur → API → base de données → interface web) et annotez-le pour indiquer :</p>
+    <ul>
+      <li>Où et comment un utilisateur est authentifié.</li>
+      <li>Quelle donnée est protégée, et comment (chiffrement, clé, contrôle d'accès à l'API).</li>
+      <li>Ce qui est journalisé, et où ce journal est stocké.</li>
+    </ul>
+
+    <h3>Étape 4 — Identifier les risques techniques</h3>
+    <div class="objectif"><b>🎯 Objectif de l'étape</b>
+      <ul>
+        <li>Anticiper ce qui pourrait bloquer le projet avant que ça n'arrive réellement.</li>
+      </ul>
+    </div>
+    <p>Listez 2 à 3 risques techniques propres à votre sujet (ex. : dépendance à un capteur ou un matériel non garanti disponible, complexité d'une technologie jamais utilisée par le groupe, dépendance à un service externe). Pour chacun, indiquez une piste pour le limiter ou un plan de repli.</p>
+  </div>
+
+  <div class="livrable"><b>Livrable (à déposer sur Teams, un document par groupe) :</b> cahier des charges court (étape 2), schéma d'architecture annoté (étape 3), liste des risques identifiés avec pistes de mitigation (étape 4).</div>
+
+  <h2>Glossaire de la séance</h2>
+  <div class="card">
+    <div class="overflow"><table>
+      <tr><th>Terme</th><th>Signification</th></tr>
+      <tr><td><b>MVP</b></td><td><i>Minimum Viable Product</i> — version minimale d'un projet qui remplit son objectif essentiel</td></tr>
+      <tr><td><b>Cahier des charges</b></td><td>Document définissant les objectifs, le périmètre et les contraintes d'un projet avant son développement</td></tr>
+    </table></div>
+  </div>
+
+  <div class="nav-foot"><a href="seance-8.html">← Séance 8</a><a href="seance-10.html">Séance 10 →</a></div>
+</main>
+</body>
+</html>
