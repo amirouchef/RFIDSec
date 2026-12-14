@@ -63,7 +63,7 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
   <div class="card"><div class="overflow"><table>
     <tr><th>Durée</th><th>Contenu</th></tr>
     <tr><td>10 min</td><td>Cours : pourquoi l'UID seul reste fragile, défense en profondeur</td></tr>
-    <tr><td>20 min</td><td>Étape 1 — Choisir une clé A personnalisée et une valeur secrète</td></tr>
+    <tr><td>20 min</td><td>Étape 1 — Clé A de classe et choix de la valeur secrète</td></tr>
     <tr><td>20 min</td><td>Étape 2 — Changer la clé A du secteur 1 sur la carte source</td></tr>
     <tr><td>15 min</td><td>Étape 3 — Écrire le secret dans le bloc 4 avec la nouvelle clé</td></tr>
     <tr><td>20 min</td><td>Étape 4 — Modifier le contrôle d'accès pour vérifier UID + secret</td></tr>
@@ -90,14 +90,15 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
     <div class="alerte"><b>Avant de commencer :</b> vérifiez avec <code>DumpInfo</code> (séance 5) que le secteur 1 de votre carte source s'authentifie bien avec la clé par défaut <code>FFFFFFFFFFFF</code>. Une carte ayant subi des manipulations non standard lors d'une séance précédente peut avoir un secteur devenu inaccessible (authentification en timeout systématique) — dans ce cas, changez de carte source avant de continuer plutôt que de chercher à réparer le secteur.</div>
     <p class="note">Travaillez sur la <b>carte source</b> de la séance 6 (celle qui est dans la liste blanche) — l'écriture du secret à l'étape 3 remplacera le texte écrit en séance 5 dans le bloc 4, c'est normal. Gardez la <b>carte cible</b> de côté pour l'étape 5.</p>
 
-    <h3>Étape 1 — Choisir une clé et un secret</h3>
+    <h3>Étape 1 — Clé A de classe et choix de la valeur secrète</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
       <ul>
-        <li>Fixer une clé A personnalisée qui remplacera la clé par défaut sur le secteur 1.</li>
-        <li>Fixer une valeur secrète à écrire dans le bloc 4, servant de preuve d'accès au secteur protégé.</li>
+        <li>Utiliser la clé A imposée pour toute la classe, qui remplacera la clé par défaut sur le secteur 1.</li>
+        <li>Choisir une valeur secrète à écrire dans le bloc 4, servant de preuve d'accès au secteur protégé.</li>
       </ul>
     </div>
-    <p>Choisissez une clé A personnalisée de 6 octets (ex. <code>{0x12,0x34,0x56,0xAB,0xCD,0xEF}</code>) et une valeur secrète de 4 octets (ex. <code>{0x12,0x34,0x56,0x78}</code>). Notez ces deux valeurs par écrit, en dehors de l'Arduino, avant de continuer.</p>
+    <div class="alerte"><b>Clé imposée pour toute la classe :</b> utilisez exactement <code>{0x12,0x34,0x56,0xAB,0xCD,0xEF}</code> comme nouvelle clé A, sans la modifier — même si vous travaillez en groupe. Cette clé commune permet un dépannage rapide et un script de réinitialisation valable pour toutes les cartes de la classe ; une clé différente d'un groupe à l'autre empêcherait ce dépannage.</div>
+    <p>La valeur secrète (4 octets), en revanche, reste à votre choix (ex. <code>{0x12,0x34,0x56,0x78}</code>). Notez-la par écrit, en dehors de l'Arduino, avant de continuer — avec la clé, même si celle-ci est désormais la même pour tout le monde.</p>
 
     <h3>Étape 2 — Changer la clé A du secteur 1</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
