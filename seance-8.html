@@ -28,11 +28,14 @@ p{margin:.5rem 0}.card{background:var(--surface);border:1px solid var(--border);
 .objectif ul{margin:.2rem 0 0;padding-left:1.1rem}.objectif li{margin-bottom:.2rem}
 .reflexion{margin:1rem 0;padding:.9rem 1.1rem;background:var(--surface-2);border:1px dashed var(--border);border-radius:10px}
 .reflexion b{color:var(--accent)}
+.bonus{margin:1rem 0;padding:.9rem 1.1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}
+.bonus b{color:var(--accent-2)}
 ol,ul{margin:.4rem 0;padding-left:1.2rem}li{margin-bottom:.4rem}code{font-family:var(--mono);font-size:.85em;background:var(--surface-2);padding:.1rem .3rem;border-radius:4px}
 pre{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;font-family:var(--mono);font-size:.75rem;line-height:1.5;margin:.6rem 0}pre code{background:none;padding:0;font-size:inherit}
 .overflow{overflow-x:auto;margin-top:.5rem}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--border);vertical-align:top}
 th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}.note{font-size:.85rem;color:var(--text-dim)}
 .nav-foot{display:flex;justify-content:space-between;margin-top:2.5rem;font-size:.85rem}.nav-foot a{color:var(--text-dim);text-decoration:none}.nav-foot a:hover{color:var(--accent)}
+.montage{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:.8rem 1rem;font-family:var(--mono);font-size:.78rem;line-height:1.6}
 </style>
 </head>
 <body>
@@ -40,7 +43,7 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
 <main>
   <div class="meta-row">
     <span class="badge">1h30</span>
-    <span class="badge materiel">🧰 Arduino Uno · RC522 · LED verte (D5) + LED rouge (D6) · carte source de la séance 7</span>
+    <span class="badge materiel">🧰 Arduino Uno · RC522 · LED verte (D5) + LED rouge (D6) · carte(s) de la séance 7</span>
   </div>
   <h2 class="titre">Journalisation et détection d'anomalies</h2>
   <p class="note">Fil rouge : le système construit en séance 7 autorise ou refuse l'accès, mais ne garde aucune trace de ce qui s'est passé. Vous allez ajouter un journal, puis une détection simple de comportement suspect à partir de ce journal — avant de lancer votre projet de fin de module en séance 9.</p>
@@ -61,8 +64,9 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
   <div class="card"><div class="overflow"><table>
     <tr><th>Durée</th><th>Contenu</th></tr>
     <tr><td>10 min</td><td>Cours : pourquoi journaliser, intégrité du journal, limites de l'horodatage local</td></tr>
+    <tr><td>5 min</td><td>Vérification préalable : identifier l'état réel de sa carte source</td></tr>
     <tr><td>15 min</td><td>Étape 1 — Concevoir sa propre structure de journal (exercice avant de coder)</td></tr>
-    <tr><td>20 min</td><td>Étape 2 — Enregistrer chaque tentative d'accès</td></tr>
+    <tr><td>15 min</td><td>Étape 2 — Enregistrer chaque tentative d'accès</td></tr>
     <tr><td>20 min</td><td>Étape 3 — Détecter un comportement suspect (seuil de tentatives refusées)</td></tr>
     <tr><td>15 min</td><td>Étape 4 — Afficher l'historique et valider le déclenchement de l'alerte</td></tr>
     <tr><td>10 min</td><td>Analyse écrite : protection du journal, vie privée, architecture centralisée</td></tr>
@@ -80,10 +84,85 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
     <p>Un UID de carte, combiné à un horodatage, reconstitue les déplacements d'une personne dans un bâtiment. Ce n'est pas qu'une donnée technique : c'est une donnée qui peut identifier indirectement quelqu'un. Concevoir un journal, c'est donc aussi décider <i>qui</i> peut le consulter et <i>combien de temps</i> on le conserve — des questions que vous retrouverez telles quelles si vous choisissez un projet de fin de module impliquant un journal d'accès.</p>
   </div>
 
+  <h2>Rappel du montage</h2>
+  <div class="card">
+    <p>Celui de la séance 4, inchangé depuis :</p>
+    <div class="montage">RC522 → Arduino Uno
+  VCC → 3.3V (jamais 5V)
+  GND → GND
+  RST → D9
+  SS/SDA → D10
+  MOSI → D11
+  MISO → D12
+  SCK → D13
+
+LED verte → D5 (via résistance, vers GND)
+LED rouge → D6 (via résistance, vers GND)</div>
+    <p class="note">Rien à recâbler pour cette séance : si votre montage de la séance 7 fonctionnait, il fonctionne toujours ici.</p>
+  </div>
+
+  <h2>Vérification préalable — avant de toucher au code</h2>
+  <div class="card">
+    <div class="alerte"><b>Pourquoi cette étape existe :</b> si vous avez changé de carte, ou si vous ne savez plus précisément où en est votre carte source (clé A déjà changée ? secret déjà écrit ?), reprendre directement l'atelier peut vous faire perdre du temps sur un faux problème de code alors que c'est la carte qui n'est pas dans l'état attendu. Deux minutes de vérification ici en évitent souvent vingt plus tard.</div>
+    <p>Téléversez ce sketch de diagnostic et présentez votre carte source :</p>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+MFRC522 rfid(SS_PIN, RST_PIN);
+
+MFRC522::MIFARE_Key cleParDefaut;
+MFRC522::MIFARE_Key clePersonnalisee;
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+  for (byte i = 0; i &lt; 6; i++) cleParDefaut.keyByte[i] = 0xFF;
+  byte perso[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF}; // adaptez si votre cle differe
+  memcpy(clePersonnalisee.keyByte, perso, 6);
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+
+  Serial.print(F("UID : "));
+  for (byte i = 0; i &lt; rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+    Serial.print(rfid.uid.uidByte[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
+
+  MFRC522::StatusCode s1 = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, 7, &amp;cleParDefaut, &amp;(rfid.uid));
+  Serial.print(F("Cle par defaut (FFFF...) : "));
+  Serial.println(s1 == MFRC522::STATUS_OK ? F("FONCTIONNE") : F("echec"));
+  rfid.PCD_StopCrypto1();
+
+  MFRC522::StatusCode s2 = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, 7, &amp;clePersonnalisee, &amp;(rfid.uid));
+  Serial.print(F("Cle personnalisee (12 34...) : "));
+  Serial.println(s2 == MFRC522::STATUS_OK ? F("FONCTIONNE") : F("echec"));
+  rfid.PCD_StopCrypto1();
+
+  rfid.PICC_HaltA();
+  delay(500);
+}</code></pre>
+    <p>Lisez le résultat et agissez en conséquence :</p>
+    <ul>
+      <li><b>Clé par défaut : FONCTIONNE</b> → votre carte n'a pas (ou plus) la clé de la séance 7 sur son secteur 1. Reprenez les étapes 2 et 3 de la séance 7 (changement de clé, puis écriture du secret) avant de continuer ici.</li>
+      <li><b>Clé personnalisée : FONCTIONNE</b> → le secteur 1 est bien configuré. Vérifiez ensuite avec <code>DumpInfo</code> que le bloc 4 contient bien votre secret (4 octets attendus, suivis de zéros) et pas un texte résiduel d'une séance précédente.</li>
+      <li><b>Aucune des deux ne fonctionne</b> → problème plus large (carte endommagée, câblage) : reportez-vous au dépannage de la séance 7.</li>
+    </ul>
+    <p class="note">Notez l'UID affiché ici : vous en aurez besoin pour <code>uidAutorise[]</code> à l'étape 2.</p>
+  </div>
+
   <h2>Atelier</h2>
   <div class="card">
     <p><b>Objectif général :</b> enrichir le contrôle d'accès de la séance 7 avec un historique horodaté des tentatives, puis une détection simple de comportement suspect.</p>
-    <p class="note">Repartez du sketch de la séance 7 (UID + secret). Gardez une copie de sauvegarde avant de le modifier.</p>
+    <p class="note">Repartez du sketch complet de l'étape 4 de la séance 7 (celui avec les LED, <code>uidCorrespond()</code> et <code>verifierSecret()</code>). Gardez une copie de sauvegarde avant de le modifier.</p>
 
     <h3>Étape 1 — Concevoir sa propre structure de journal</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
@@ -95,8 +174,9 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
     <div class="reflexion"><b>À faire en binôme, sur papier ou traitement de texte (10 min), avant d'ouvrir l'IDE Arduino :</b>
       <p>Au-delà de l'UID, de l'horodatage et de la décision (autorisé/refusé), quels autres champs un journal d'accès devrait-il contenir selon vous ? Pour chaque champ proposé, précisez à quelle question il permettrait de répondre en cas d'incident (ex. : « qui a tenté d'accéder plusieurs fois ? », « à quelle vitesse les tentatives se sont-elles enchaînées ? »). Notez vos propositions, elles seront à rendre avec le livrable.</p>
     </div>
-    <p>Comparez maintenant vos propositions à cette structure minimale, qui ne retient que l'essentiel :</p>
-<pre><code>struct Tentative {
+    <p>Comparez maintenant vos propositions à cette structure minimale, qui ne retient que l'essentiel — à placer <b>en dehors</b> de <code>setup()</code> et <code>loop()</code>, avec les autres variables globales du fichier de la séance 7 (<code>rfid</code>, <code>cleSecrete</code>, <code>uidAutorise</code>, etc.) :</p>
+<pre><code>// --- Declarations pour la journalisation ---
+struct Tentative {
   byte uid[4];
   unsigned long horodatage;
   bool autorisee;
@@ -105,8 +185,9 @@ th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacin
 const byte TAILLE_HISTORIQUE = 10;
 Tentative historique[TAILLE_HISTORIQUE];
 byte indexHistorique = 0;
-byte nbTentatives = 0;</code></pre>
-    <p class="note">Si vos propositions incluaient des champs absents ici (type d'évènement, identifiant de lecteur, durée de la lecture...), gardez-les de côté : vous pourrez les ajouter à l'étape 2 si le temps le permet, et ils seront utiles à mentionner dans l'analyse finale.</p>
+byte nbTentatives = 0;
+// --- fin declarations journalisation ---</code></pre>
+    <p class="note">Si vos propositions incluaient des champs absents ici (type d'évènement, identifiant de lecteur, durée de la lecture...), gardez-les de côté : vous pourrez les ajouter si le temps le permet, et ils seront utiles à mentionner dans l'analyse finale.</p>
 
     <h3>Étape 2 — Enregistrer chaque tentative</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
@@ -114,13 +195,15 @@ byte nbTentatives = 0;</code></pre>
         <li>Remplir concrètement la structure définie à l'étape 1 à chaque passage de carte.</li>
       </ul>
     </div>
-    <p>Juste après avoir déterminé si l'accès est autorisé (variable <code>autorise</code> du code de la séance 7), ajoutez :</p>
-<pre><code>memcpy(historique[indexHistorique].uid, rfid.uid.uidByte, 4);
+    <p>Dans <code>loop()</code>, juste après la ligne <code>bool autorise = uidConnu &amp;&amp; verifierSecret();</code> et <b>avant</b> le bloc <code>if (autorise) { ... } else { ... }</code> qui pilote les LED, ajoutez :</p>
+<pre><code>// --- Etape 2 : enregistrement dans l'historique ---
+memcpy(historique[indexHistorique].uid, rfid.uid.uidByte, 4);
 historique[indexHistorique].horodatage = millis();
 historique[indexHistorique].autorisee = autorise;
 indexHistorique = (indexHistorique + 1) % TAILLE_HISTORIQUE; // ecrase le plus ancien
-if (nbTentatives &lt; TAILLE_HISTORIQUE) nbTentatives++;</code></pre>
-    <div class="resultat">✓ Résultat attendu : le programme continue de fonctionner normalement, sans effet visible pour l'instant (l'historique se remplit en silence).</div>
+if (nbTentatives &lt; TAILLE_HISTORIQUE) nbTentatives++;
+// --- fin enregistrement ---</code></pre>
+    <div class="resultat">✓ Résultat attendu : le programme continue de fonctionner normalement (LED et messages ACCÈS AUTORISÉ/REFUSÉ inchangés) ; rien d'autre ne s'affiche encore, l'historique se remplit en silence — c'est normal, l'affichage arrive à l'étape 4.</div>
 
     <h3>Étape 3 — Détecter un comportement suspect</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
@@ -129,31 +212,33 @@ if (nbTentatives &lt; TAILLE_HISTORIQUE) nbTentatives++;</code></pre>
         <li>Choisir un seuil et une fenêtre de temps, et être capable de justifier ce choix.</li>
       </ul>
     </div>
-    <p>Ajoutez un compteur de refus consécutifs, remis à zéro dès qu'un accès est autorisé ou que la fenêtre de temps est dépassée :</p>
-<pre><code>const byte SEUIL_ALERTE = 3;             // a ajuster et a justifier
+    <p>Ajoutez ces variables globales, avec les autres déclarations :</p>
+<pre><code>// --- Declarations pour la detection d'anomalie ---
+const byte SEUIL_ALERTE = 3;             // a ajuster et a justifier
 const unsigned long FENETRE_MS = 10000;  // 10 secondes, a ajuster et a justifier
 
 byte compteurRefus = 0;
 unsigned long premierRefusDeLaSerie = 0;
-
-// juste apres l'enregistrement de la tentative (etape 2) :
+// --- fin declarations detection ---</code></pre>
+    <p>Puis, juste après le bloc d'enregistrement de l'étape 2 (toujours avant le <code>if (autorise)</code> des LED) :</p>
+<pre><code>// --- Etape 3 : detection d'anomalie ---
 if (!autorise) {
   unsigned long maintenant = millis();
-  if (compteurRefus == 0 || (maintenant - premierRefusDeLaSerie) > FENETRE_MS) {
+  if (compteurRefus == 0 || (maintenant - premierRefusDeLaSerie) &gt; FENETRE_MS) {
     compteurRefus = 1;
     premierRefusDeLaSerie = maintenant;
   } else {
     compteurRefus++;
   }
-  if (compteurRefus >= SEUIL_ALERTE) {
+  if (compteurRefus &gt;= SEUIL_ALERTE) {
     Serial.println(F("ALERTE : tentatives repetees refusees - comportement suspect"));
-    // a vous de decider : LED rouge qui clignote rapidement, buzzer, etc.
   }
 } else {
   compteurRefus = 0; // une tentative reussie remet le compteur a zero
-}</code></pre>
+}
+// --- fin detection ---</code></pre>
     <p class="note"><b>Avant de passer à l'étape suivante :</b> notez le seuil et la fenêtre de temps que vous avez choisis, et pourquoi. Un seuil trop bas déclenche des fausses alertes (quelqu'un qui se trompe de carte deux fois de suite) ; un seuil trop haut laisse passer une attaque par balayage sans réagir à temps. C'est un vrai compromis d'ingénierie, pas une valeur arbitraire — vous le justifierez dans l'analyse finale.</p>
-    <div class="resultat">✓ Résultat attendu : présenter une carte inconnue plusieurs fois de suite rapidement déclenche le message d'alerte ; présenter une carte connue entre deux refus remet le compteur à zéro.</div>
+    <div class="resultat">✓ Résultat attendu : présenter une carte inconnue plusieurs fois de suite rapidement déclenche le message d'alerte dans le moniteur série, au moment même du passage qui atteint le seuil ; présenter une carte connue entre deux refus remet le compteur à zéro.</div>
 
     <h3>Étape 4 — Afficher l'historique et valider l'alerte</h3>
     <div class="objectif"><b>🎯 Objectif de l'étape</b>
@@ -162,8 +247,87 @@ if (!autorise) {
         <li>Obtenir une preuve concrète (capture) que la détection d'anomalie fonctionne.</li>
       </ul>
     </div>
-    <p>Dans <code>loop()</code>, en plus de la lecture RFID, surveillez l'entrée série :</p>
-<pre><code>if (Serial.available() &amp;&amp; Serial.read() == 'h') {
+    <div class="alerte"><b>Point d'attention :</b> le test de la commande série doit être placé <b>tout en haut de <code>loop()</code></b>, avant la détection de carte. Si on le place après le <code>if (!rfid.PICC_IsNewCardPresent() ...) return;</code>, la commande <code>h</code> ne sera jamais lue tant qu'aucune carte n'est présentée au lecteur — le code ci-dessous en tient compte.</div>
+    <p>Voici le sketch complet attendu à la fin de cette étape, qui regroupe tout ce qui a été ajouté depuis le début de la séance :</p>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+#define LED_VERTE 5
+#define LED_ROUGE 6
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key cleSecrete;
+
+byte cleSecreteOctets[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF};
+byte secretAttendu[4] = {0x12, 0x34, 0x56, 0x78};
+
+// UID autorise - remplacez par l'UID exact de votre carte source
+byte uidAutorise[4] = {0x9D, 0x8C, 0x92, 0xAB};
+
+// --- Declarations pour la journalisation ---
+struct Tentative {
+  byte uid[4];
+  unsigned long horodatage;
+  bool autorisee;
+};
+
+const byte TAILLE_HISTORIQUE = 10;
+Tentative historique[TAILLE_HISTORIQUE];
+byte indexHistorique = 0;
+byte nbTentatives = 0;
+// --- fin declarations journalisation ---
+
+// --- Declarations pour la detection d'anomalie ---
+const byte SEUIL_ALERTE = 3;
+const unsigned long FENETRE_MS = 10000;
+
+byte compteurRefus = 0;
+unsigned long premierRefusDeLaSerie = 0;
+// --- fin declarations detection ---
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  pinMode(LED_VERTE, OUTPUT);
+  pinMode(LED_ROUGE, OUTPUT);
+
+  memcpy(cleSecrete.keyByte, cleSecreteOctets, 6);
+
+  Serial.println(F("CONTROLE D'ACCES - UID + SECRET + JOURNALISATION"));
+  Serial.println(F("Tapez 'h' dans le moniteur serie pour afficher l'historique"));
+}
+
+bool uidCorrespond() {
+  if (rfid.uid.size != 4) return false;
+  for (byte i = 0; i &lt; 4; i++) {
+    if (rfid.uid.uidByte[i] != uidAutorise[i]) return false;
+  }
+  return true;
+}
+
+bool verifierSecret() {
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, 4, &amp;cleSecrete, &amp;(rfid.uid));
+  if (status != MFRC522::STATUS_OK) {
+    rfid.PCD_StopCrypto1();
+    return false;
+  }
+
+  byte buffer[18];
+  byte size = sizeof(buffer);
+  status = rfid.MIFARE_Read(4, buffer, &amp;size);
+  rfid.PCD_StopCrypto1();
+
+  if (status != MFRC522::STATUS_OK) return false;
+
+  return memcmp(buffer, secretAttendu, 4) == 0;
+}
+
+void afficherHistorique() {
   Serial.println(F("--- Historique des tentatives ---"));
   for (byte i = 0; i &lt; nbTentatives; i++) {
     Serial.print(F("UID: "));
@@ -176,16 +340,94 @@ if (!autorise) {
     Serial.print(F("s | "));
     Serial.println(historique[i].autorisee ? F("AUTORISE") : F("REFUSE"));
   }
+}
+
+void loop() {
+  // Commande d'affichage - testee en premier, independamment de la lecture RFID
+  if (Serial.available() &amp;&amp; Serial.read() == 'h') {
+    afficherHistorique();
+  }
+
+  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
+
+  Serial.print(F("UID detecte : "));
+  for (byte i = 0; i &lt; rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+    Serial.print(rfid.uid.uidByte[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
+
+  bool uidConnu = uidCorrespond();
+  bool autorise = uidConnu &amp;&amp; verifierSecret();
+
+  // --- Etape 2 : enregistrement dans l'historique ---
+  memcpy(historique[indexHistorique].uid, rfid.uid.uidByte, 4);
+  historique[indexHistorique].horodatage = millis();
+  historique[indexHistorique].autorisee = autorise;
+  indexHistorique = (indexHistorique + 1) % TAILLE_HISTORIQUE;
+  if (nbTentatives &lt; TAILLE_HISTORIQUE) nbTentatives++;
+  // --- fin enregistrement ---
+
+  // --- Etape 3 : detection d'anomalie ---
+  if (!autorise) {
+    unsigned long maintenant = millis();
+    if (compteurRefus == 0 || (maintenant - premierRefusDeLaSerie) &gt; FENETRE_MS) {
+      compteurRefus = 1;
+      premierRefusDeLaSerie = maintenant;
+    } else {
+      compteurRefus++;
+    }
+    if (compteurRefus &gt;= SEUIL_ALERTE) {
+      Serial.println(F("ALERTE : tentatives repetees refusees - comportement suspect"));
+    }
+  } else {
+    compteurRefus = 0;
+  }
+  // --- fin detection ---
+
+  if (autorise) {
+    Serial.println(F("ACCES AUTORISE"));
+    digitalWrite(LED_VERTE, HIGH);
+    digitalWrite(LED_ROUGE, LOW);
+  } else {
+    Serial.println(F("ACCES REFUSE"));
+    digitalWrite(LED_VERTE, LOW);
+    digitalWrite(LED_ROUGE, HIGH);
+  }
+
+  delay(1500);
+  digitalWrite(LED_VERTE, LOW);
+  digitalWrite(LED_ROUGE, LOW);
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+  delay(500);
 }</code></pre>
     <p>Téléversez, faites plusieurs tentatives (carte légitime, puis une carte inconnue présentée plusieurs fois rapidement pour déclencher l'alerte), puis tapez <code>h</code> dans le moniteur série et validez.</p>
-    <div class="resultat">✓ Résultat attendu : la liste des dernières tentatives s'affiche, avec UID, temps écoulé depuis le démarrage, et décision ; le message d'alerte est bien apparu au bon moment dans le moniteur série.</div>
+    <div class="resultat">✓ Résultat attendu : le message d'alerte apparaît au moment du 3ᵉ refus consécutif dans la fenêtre choisie ; la commande <code>h</code> affiche ensuite la liste complète des tentatives, dans l'ordre, avec UID, temps écoulé et décision.</div>
 
     <h3>Dépannage</h3>
     <ul>
       <li><b>L'historique reste vide :</b> vérifiez que le code d'enregistrement est bien placé après la détermination de <code>autorise</code>, pas avant.</li>
-      <li><b>Rien ne s'affiche en tapant « h » :</b> vérifiez que le moniteur série envoie bien un caractère seul (et pas une ligne entière avec retour chariot qui décale la lecture).</li>
+      <li><b>Rien ne s'affiche en tapant « h » :</b> vérifiez que le test <code>Serial.available()</code> est bien en tout début de <code>loop()</code>, avant le test de présence de carte — sinon la commande n'est jamais lue tant qu'aucune carte n'est présentée.</li>
       <li><b>L'alerte ne se déclenche jamais :</b> vérifiez que le compteur est bien réinitialisé uniquement sur un accès autorisé, et que la fenêtre de temps choisie est cohérente avec le rythme auquel vous présentez la carte.</li>
+      <li><b>Accès refusé alors que la carte semble correcte :</b> reprenez la vérification préalable en début de séance — il est fréquent de confondre deux cartes utilisées à des séances différentes.</li>
     </ul>
+  </div>
+
+  <h2>Pour aller plus loin (bonus facultatif)</h2>
+  <div class="card">
+    <p class="note">Ces pistes ne sont pas demandées pour valider la séance, mais peuvent faire l'objet d'un bonus dans le devoir si vous avez le temps de les explorer.</p>
+    <div class="bonus"><b>Distinguer les causes de refus</b>
+      <p>Remplacez le booléen <code>autorisee</code> par un champ plus précis (ex. <code>uid_inconnu</code>, <code>secret_invalide</code>, <code>autorise</code>). Qu'est-ce que cette distinction permet de voir, que le booléen seul ne permettait pas ?</p>
+    </div>
+    <div class="bonus"><b>Seuil configurable</b>
+      <p>Rendez <code>SEUIL_ALERTE</code> modifiable via une commande série (ex. taper <code>s5</code> pour fixer le seuil à 5). Justifiez par écrit pourquoi un seuil ajustable a du sens en pratique.</p>
+    </div>
+    <div class="bonus"><b>Intégrité du journal</b>
+      <p>Calculez une empreinte simple (par exemple un XOR cumulatif) sur l'ensemble des entrées de l'historique, affichée avec lui. En quoi cela permettrait-il de détecter une altération du journal ?</p>
+    </div>
   </div>
 
   <h2>Analyse (à rédiger, 10-15 min)</h2>
@@ -198,7 +440,7 @@ if (!autorise) {
     </ol>
   </div>
 
-  <div class="livrable"><b>Livrable (à déposer sur Teams) :</b> propositions de champs de l'étape 1, code source commenté (structure, enregistrement, détection), capture d'un historique affiché incluant au moins une alerte déclenchée, schéma d'architecture centralisée, réponses rédigées aux 4 questions d'analyse.</div>
+  <div class="livrable"><b>Livrable (à déposer sur Teams) :</b> propositions de champs de l'étape 1, code source commenté (structure, enregistrement, détection), capture d'un historique affiché incluant au moins une alerte déclenchée, schéma d'architecture centralisée, réponses rédigées aux 4 questions d'analyse. Bonus facultatif(s) si réalisés.</div>
 
   <h2>Glossaire de la séance</h2>
   <div class="card">
