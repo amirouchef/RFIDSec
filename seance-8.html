@@ -136,21 +136,34 @@ void loop() {
   }
   Serial.println();
 
+  // --- Test 1 : cle par defaut ---
   MFRC522::StatusCode s1 = rfid.PCD_Authenticate(
     MFRC522::PICC_CMD_MF_AUTH_KEY_A, 7, &amp;cleParDefaut, &amp;(rfid.uid));
   Serial.print(F("Cle par defaut (FFFF...) : "));
   Serial.println(s1 == MFRC522::STATUS_OK ? F("FONCTIONNE") : F("echec"));
   rfid.PCD_StopCrypto1();
+  rfid.PICC_HaltA();   // relache proprement la carte avant le 2e test
+  delay(100);
 
+  // --- Re-reveil de la MEME carte avant le 2e test (indispensable) ---
+  byte atqa[2]; byte atqaSize = 2;
+  if (rfid.PICC_WakeupA(atqa, &amp;atqaSize) != MFRC522::STATUS_OK || !rfid.PICC_ReadCardSerial()) {
+    Serial.println(F("Carte perdue avant le 2e test - repassez-la sur le lecteur."));
+    delay(500);
+    return;
+  }
+
+  // --- Test 2 : cle personnalisee ---
   MFRC522::StatusCode s2 = rfid.PCD_Authenticate(
     MFRC522::PICC_CMD_MF_AUTH_KEY_A, 7, &amp;clePersonnalisee, &amp;(rfid.uid));
   Serial.print(F("Cle personnalisee (12 34...) : "));
   Serial.println(s2 == MFRC522::STATUS_OK ? F("FONCTIONNE") : F("echec"));
   rfid.PCD_StopCrypto1();
-
   rfid.PICC_HaltA();
-  delay(500);
+
+  delay(1000);
 }</code></pre>
+    <p class="note">Ce script fonctionne avec n'importe quelle carte : il lit l'UID dynamiquement et teste toujours les deux mêmes clés (la clé par défaut et la clé commune à toute la classe), sans rien à adapter d'un groupe à l'autre.</p>
     <p>Lisez le résultat et agissez en conséquence :</p>
     <ul>
       <li><b>Clé par défaut : FONCTIONNE</b> → votre carte n'a pas (ou plus) la clé de la séance 7 sur son secteur 1. Reprenez les étapes 2 et 3 de la séance 7 (changement de clé, puis écriture du secret) avant de continuer ici.</li>
