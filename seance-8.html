@@ -104,6 +104,7 @@ LED rouge → D6 (via résistance, vers GND)</div>
   <h2>Vérification préalable — avant de toucher au code</h2>
   <div class="card">
     <div class="alerte"><b>Pourquoi cette étape existe :</b> si vous avez changé de carte, ou si vous ne savez plus précisément où en est votre carte source (clé A déjà changée ? secret déjà écrit ?), reprendre directement l'atelier peut vous faire perdre du temps sur un faux problème de code alors que c'est la carte qui n'est pas dans l'état attendu. Deux minutes de vérification ici en évitent souvent vingt plus tard.</div>
+    <p class="note">Depuis la séance 7, la clé A personnalisée <code>{0x12,0x34,0x56,0xAB,0xCD,0xEF}</code> est <b>la même pour toute la classe</b> — ce n'est plus un choix individuel. Le script ci-dessous teste donc exactement ces deux clés (la clé par défaut et cette clé commune), sans rien à adapter.</p>
     <p>Téléversez ce sketch de diagnostic et présentez votre carte source :</p>
 <pre><code>#include &lt;SPI.h&gt;
 #include &lt;MFRC522.h&gt;
@@ -120,7 +121,7 @@ void setup() {
   SPI.begin();
   rfid.PCD_Init();
   for (byte i = 0; i &lt; 6; i++) cleParDefaut.keyByte[i] = 0xFF;
-  byte perso[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF}; // adaptez si votre cle differe
+  byte perso[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF}; // cle standard de la classe - ne pas modifier
   memcpy(clePersonnalisee.keyByte, perso, 6);
 }
 
