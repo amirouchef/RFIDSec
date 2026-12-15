@@ -53,7 +53,7 @@ footer{border-top:1px solid var(--border);margin-top:40px;padding-top:18px;color
 <div class="card">
 <ul>
 <li>Arduino Uno ou compatible ;</li><li>module RFID MFRC522 / RC522 ;</li><li>carte MIFARE Classic 1K configurée pour ce TP ;</li><li>une seconde carte RFID non autorisée, si disponible ;</li><li>une LED verte, une LED rouge, deux résistances adaptées (par exemple 220 à 330 Ω), fils et breadboard ;</li><li>Arduino IDE et bibliothèque <code>MFRC522</code> installée ;</li><li>moniteur série réglé à 9600 bauds.</li></ul>
-<div class="callout"><b>Configuration utilisée dans ce document :</b><br>UID autorisé : <code>66 30 83 CB</code><br>Clé A du secteur 1 : <code>12 34 56 AB CD EF</code><br>Secret stocké au bloc 4 : <code>12 34 56 78</code><br>Ces valeurs correspondent à la carte vérifiée pendant la préparation du TP. Si une autre carte vous est attribuée, remplacez uniquement l’UID par celui lu par votre lecteur. La clé et le secret doivent correspondre à la configuration de cette carte.</div>
+<div class="callout"><b>Configuration utilisée dans ce document :</b><br>UID autorisé : <code>66 30 83 CB</code><br>Clé A du secteur 1 : <code>12 34 56 AB CD EF</code><br>Secret stocké au bloc 4 : <code>12 34 56 78</code><br>Ces valeurs correspondent à la carte vérifiée pendant la préparation du TP. Si une autre carte vous est attribuée, remplacez uniquement l’UID par celui lu par votre lecteur. La clé et le secret doivent correspondre à la configuration de cette carte. Si le bloc 4 de votre carte ne contient pas le secret (résultat « SECRET DIFFERENT » à la section 6), suivez la section 6.1 pour l’écrire.</div>
 </div>
 
 <h2>4. Rappels : comprendre ce que nous allons journaliser</h2>
@@ -178,7 +178,71 @@ void loop() {
 <div class="check"><b>Validation attendue :</b><pre>UID : 66 30 83 CB
 Bloc 4 : 12 34 56 78 00 00 00 00 00 00 00 00 00 00 00 00
 SECRET CONFORME</pre></div>
-<p>Si l’authentification échoue, vérifiez l’alimentation 3,3 V, les connexions SPI et la clé. Si l’authentification réussit mais que le secret est différent, n’exécutez pas encore le programme final : la carte n’est pas configurée avec les valeurs attendues.</p>
+<p>Si l’authentification échoue, vérifiez l’alimentation 3,3 V, les connexions SPI et la clé. Si l’authentification réussit mais que le secret est différent, n’exécutez pas encore le programme final : la carte n’est pas configurée avec les valeurs attendues. Passez à la section 6.1.</p>
+
+<h3>6.1 Si le résultat est « SECRET DIFFERENT » : écrire le secret</h3>
+<p>Si l’authentification réussit (la clé A est donc la bonne) mais que le bloc 4 ne contient pas <code>12 34 56 78</code>, par exemple parce qu’il est rempli de zéros, le secret n’a pas encore été écrit sur votre carte. Téléversez le programme ci-dessous, présentez la carte, puis relancez le programme de vérification.</p>
+<div class="callout"><b>Attention :</b> ce programme écrit uniquement dans le bloc 4. Ne modifiez jamais le numéro de bloc : une écriture dans le bloc 7 (trailer) pourrait rendre le secteur définitivement inutilisable.</div>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+#define BLOC_SECRET 4   // NE PAS MODIFIER
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key cle;
+
+byte donnees[16] = {
+  0x12, 0x34, 0x56, 0x78, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  byte octetsCle[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF};
+  memcpy(cle.keyByte, octetsCle, 6);
+
+  Serial.println(F("ECRITURE DU SECRET (bloc 4)"));
+  Serial.println(F("Presentez la carte..."));
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent()) return;
+  if (!rfid.PICC_ReadCardSerial()) return;
+
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, BLOC_SECRET, &amp;cle, &amp;(rfid.uid));
+
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print(F("Echec authentification : "));
+    Serial.println(rfid.GetStatusCodeName(status));
+  } else {
+    status = rfid.MIFARE_Write(BLOC_SECRET, donnees, 16);
+    if (status != MFRC522::STATUS_OK) {
+      Serial.print(F("Echec ecriture : "));
+      Serial.println(rfid.GetStatusCodeName(status));
+    } else {
+      byte buffer[18];
+      byte taille = sizeof(buffer);
+      status = rfid.MIFARE_Read(BLOC_SECRET, buffer, &amp;taille);
+      if (status == MFRC522::STATUS_OK &amp;&amp; memcmp(buffer, donnees, 16) == 0) {
+        Serial.println(F("SECRET ECRIT ET VERIFIE"));
+      } else {
+        Serial.println(F("Ecriture non confirmee"));
+      }
+    }
+  }
+
+  rfid.PCD_StopCrypto1();
+  rfid.PICC_HaltA();
+  delay(1500);
+}</code></pre>
+<div class="check"><b>Validation attendue :</b><pre>SECRET ECRIT ET VERIFIE</pre>Relancez ensuite le programme de vérification de la section 6 : il doit afficher <code>SECRET CONFORME</code>. Notez l’UID de votre carte et reportez-le dans le tableau <code>uidAutorise</code> du programme final (section 8).</div>
+<p class="note">Si vous obtenez « Echec authentification » ou « Echec ecriture », ne cherchez pas à forcer : la carte n’a pas la configuration prévue pour ce TP. Signalez-le à l’enseignant.</p>
 </div>
 
 <h2>7. Préparer le journal : réflexion avant de coder</h2>
@@ -460,7 +524,7 @@ void loop() {
 <li>Dans l’Arduino IDE, sélectionnez la carte Arduino Uno et le port COM correspondant.</li>
 <li>Vérifiez que la bibliothèque <code>MFRC522</code> est installée.</li>
 <li>Copiez le programme complet de la section précédente dans un nouveau sketch.</li>
-<li>Vérifiez que l’UID correspond à votre carte autorisée : <code>66 30 83 CB</code>.</li>
+<li>Vérifiez que l’UID correspond à votre carte autorisée : <code>66 30 83 CB</code> (ou l’UID relevé sur votre propre carte).</li>
 <li>Cliquez sur Vérifier, puis Téléverser.</li>
 <li>Ouvrez le moniteur série et sélectionnez 9600 bauds.</li>
 </ol>
@@ -508,6 +572,8 @@ void loop() {
 <tr><td>Le lecteur ne détecte aucune carte</td><td>Vérifier 3,3 V, GND, SS/SDA sur D10, RST sur D9 et les lignes SPI D11, D12, D13.</td></tr>
 <tr><td>Authentification impossible</td><td>Vérifier que la carte est bien une MIFARE Classic compatible et que la clé A saisie correspond à celle du secteur 1.</td></tr>
 <tr><td>La carte connue est refusée</td><td>Vérifier l’UID octet par octet, la clé A, puis le secret au bloc 4. Vérifier aussi que le programme utilise bien les mêmes valeurs que la carte.</td></tr>
+<tr><td>« SECRET DIFFERENT » avec un bloc 4 rempli de zéros</td><td>Le secret n’a pas été écrit sur la carte : suivre la section 6.1, puis relancer la vérification.</td></tr>
+<tr><td>« Echec ecriture » alors que l’authentification réussit</td><td>Les bits d’accès du secteur interdisent probablement l’écriture avec la clé A. Ne pas forcer : signaler la carte à l’enseignant.</td></tr>
 <tr><td>La LED ne s’allume pas</td><td>Vérifier le sens de la LED, la résistance, la masse et la broche utilisée (D5 ou D6).</td></tr>
 <tr><td>L’alerte ne se déclenche pas</td><td>Présenter trois fois une carte refusée en moins de dix secondes. Un accès autorisé remet le compteur à zéro.</td></tr>
 <tr><td>La commande h ne fonctionne pas</td><td>Vérifier le débit 9600 bauds et envoyer la lettre h. Vérifier que la fonction de traitement série est appelée au début de loop().</td></tr>
@@ -530,7 +596,7 @@ void loop() {
 <h2>13. Schéma d’architecture centralisée — travail demandé</h2>
 <div class="card">
 <p>Réalisez un schéma comprenant au minimum :</p>
-<ul><li>50 lecteurs RFID répartis dans le bâtiment ;</li><li>un réseau local sécurisé (VLAN dédié ou réseau IoT) ;</li><li>un serveur central qui reçoit les événements ;</li><li>une base ou un stockage de journaux en ajout uniquement (append-only) ;</li><li>un accès réservé aux administrateurs habilités ;</li><li>une sauvegarde et une politique de conservation.</ul>
+<ul><li>50 lecteurs RFID répartis dans le bâtiment ;</li><li>un réseau local sécurisé (VLAN dédié ou réseau IoT) ;</li><li>un serveur central qui reçoit les événements ;</li><li>une base ou un stockage de journaux en ajout uniquement (append-only) ;</li><li>un accès réservé aux administrateurs habilités ;</li><li>une sauvegarde et une politique de conservation.</li></ul>
 <pre>50 lecteurs RFID
        |
        v
