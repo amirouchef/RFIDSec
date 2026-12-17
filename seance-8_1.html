@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance 8 — Journalisation et détection d'anomalies RFID</title>
+<style>
+:root{--bg:#f4f2ec;--surface:#fff;--surface2:#eceae2;--text:#1b1f1d;--muted:#5b6460;--accent:#0f6b5c;--gold:#a96520;--border:#dcd8cb;--code:#202827}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:18px max(5vw,20px);position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header h1{font-size:1.1rem;margin:0;line-height:1.3}
+header h1 span{display:block;color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.82rem;font-weight:600}
+header a.back{font-size:.8rem;color:var(--muted);text-decoration:none;border:1px solid var(--border);padding:.3rem .7rem;border-radius:999px}
+header a.back:hover{color:var(--accent);border-color:var(--accent)}
+main{max-width:980px;margin:auto;padding:28px 22px 70px}
+h1{font-size:2rem;line-height:1.2;margin:.4rem 0}h2{font-size:1.35rem;color:var(--gold);margin:2.4rem 0 .8rem;border-bottom:1px solid var(--border);padding-bottom:.35rem}h3{font-size:1.08rem;color:var(--accent);margin:1.6rem 0 .5rem}h4{margin:1rem 0 .3rem}
+p{margin:.55rem 0}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.pill{background:var(--surface2);border-radius:7px;padding:4px 10px;font-size:.85rem;color:var(--accent);font-weight:650}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 22px;margin:12px 0}
+.note,.small{color:var(--muted);font-size:.92rem}.callout{background:var(--surface2);border-left:4px solid var(--gold);padding:12px 16px;margin:14px 0;border-radius:0 8px 8px 0}.ok{border-left-color:var(--accent)}
+.check{background:#e8f2ed;border:1px solid #b8d5c8;padding:12px 16px;border-radius:8px;margin:12px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.93rem}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-size:.8rem;text-transform:uppercase}
+pre{white-space:pre;overflow:auto;background:var(--code);color:#e9f1ed;border-radius:9px;padding:16px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--surface2);padding:1px 4px;border-radius:4px;font-size:.92em}
+pre code{background:none;padding:0}
+.step{counter-increment:step}.steps{counter-reset:step}.step h3:before{content:"Étape " counter(step) " — ";color:var(--gold)}
+ul,ol{padding-left:1.35rem}li{margin:.35rem 0}.answer{margin:10px 0;padding:12px 14px;border:1px dashed var(--border);border-radius:8px}
+footer{border-top:1px solid var(--border);margin-top:40px;padding-top:18px;color:var(--muted);font-size:.9rem}
+@media print{header{position:static}body{background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Séance 8<span>Sécurité RFID</span></h1>
+  <a class="back" href="index.html">← Accueil</a>
+</header>
+<main>
+<div class="meta"><span class="pill">Séance 8</span><span class="pill">Durée indicative : 1 h 30 à 2 h</span><span class="pill">Travail en binôme</span></div>
+<h1>Journalisation et détection d’anomalies</h1>
+<p class="note">Dans cette séance, vous allez faire évoluer un contrôle d’accès RFID afin qu’il conserve une trace des passages et signale une succession anormale de refus. Le document contient le câblage, les rappels, les programmes complets et les validations : aucune autre séance n’est nécessaire pour réaliser ce TP.</p>
+
+<h2>1. Situation professionnelle</h2>
+<div class="card">
+<p>Un lecteur RFID contrôle l’accès à une salle. Il sait déjà autoriser une carte légitime en vérifiant deux éléments :</p>
+<ul><li>l’UID de la carte appartient à la liste autorisée ;</li><li>la carte peut s’authentifier sur son secteur protégé et présenter le secret attendu.</li></ul>
+<p>Mais le système ne conserve aucune trace des passages. Si une personne présente plusieurs cartes inconnues, l’administrateur ne peut pas retrouver les tentatives après coup. Vous allez ajouter un journal en mémoire vive, puis une règle simple de détection.</p>
+</div>
+
+<h2>2. Objectifs et compétences</h2>
+<div class="card"><ul>
+<li>Expliquer l’intérêt de la journalisation dans un système de contrôle d’accès.</li>
+<li>Définir les informations utiles à conserver pour analyser un incident.</li>
+<li>Enregistrer chaque tentative avec l’UID, un temps relatif et la décision.</li>
+<li>Gérer un historique circulaire limité à dix événements.</li>
+<li>Détecter trois refus dans une fenêtre de dix secondes.</li>
+<li>Afficher l’historique dans l’ordre chronologique et interpréter les résultats.</li>
+<li>Identifier les limites d’un journal local et proposer une architecture centralisée.</li>
+</ul></div>
+
+<h2>3. Matériel, logiciels et prérequis</h2>
+<div class="card">
+<ul>
+<li>Arduino Uno ou compatible ;</li><li>module RFID MFRC522 / RC522 ;</li><li>carte MIFARE Classic 1K configurée pour ce TP ;</li><li>une seconde carte RFID non autorisée, si disponible ;</li><li>une LED verte, une LED rouge, deux résistances adaptées (par exemple 220 à 330 Ω), fils et breadboard ;</li><li>Arduino IDE et bibliothèque <code>MFRC522</code> installée ;</li><li>moniteur série réglé à 9600 bauds.</li></ul>
+<div class="callout"><b>Configuration utilisée dans ce document :</b><br>UID autorisé : <code>66 30 83 CB</code><br>Clé A du secteur 1 : <code>12 34 56 AB CD EF</code><br>Secret stocké au bloc 4 : <code>12 34 56 78</code><br>Ces valeurs correspondent à la carte vérifiée pendant la préparation du TP. Si une autre carte vous est attribuée, remplacez uniquement l’UID par celui lu par votre lecteur. La clé et le secret doivent correspondre à la configuration de cette carte. Si le bloc 4 de votre carte ne contient pas le secret (résultat « SECRET DIFFERENT » à la section 6), suivez la section 6.1 pour l’écrire.</div>
+</div>
+
+<h2>4. Rappels : comprendre ce que nous allons journaliser</h2>
+<div class="card">
+<h3>4.1 Qu’est-ce qu’un journal (log) ?</h3>
+<p>Un journal est une suite d’événements enregistrés au fur et à mesure. Dans notre cas, chaque présentation de carte constitue un événement. Le journal permet de répondre à des questions : quelle carte a été présentée ? Quand ? L’accès a-t-il été accordé ? Y a-t-il eu plusieurs refus rapprochés ?</p>
+<h3>4.2 Pourquoi journaliser si le contrôle d’accès fonctionne déjà ?</h3>
+<p>Le contrôle d’accès décide ; le journal garde une trace de la décision. La journalisation ne bloque pas directement une attaque, mais elle facilite sa détection et l’analyse après incident.</p>
+<h3>4.3 Horodatage et limite de <code>millis()</code></h3>
+<p>La fonction Arduino <code>millis()</code> renvoie le nombre de millisecondes écoulées depuis le démarrage de la carte. Ce n’est pas une date ni une heure réelle. La valeur repart de zéro après une coupure ou un redémarrage. Pour obtenir une heure réelle, un système embarqué peut utiliser un module RTC à pile ou recevoir l’heure d’un serveur.</p>
+<h3>4.4 Intégrité et confidentialité</h3>
+<p>Un journal stocké uniquement dans la mémoire de l’Arduino peut être perdu au redémarrage et modifié par une personne ayant accès au matériel. Un UID associé à des heures de passage peut aussi révéler les habitudes d’une personne. Dans un système réel, il faut protéger l’accès aux journaux, limiter leur durée de conservation et prévoir une centralisation sécurisée.</p>
+</div>
+
+<h2>5. Câblage complet du montage</h2>
+<div class="card">
+<p>Réalisez ou vérifiez les connexions suivantes avant de brancher l’Arduino en USB.</p>
+<h3>5.1 Module RC522 vers Arduino Uno</h3>
+<table><tr><th>Broche RC522</th><th>Broche Arduino Uno</th><th>Rôle</th></tr>
+<tr><td>VCC</td><td>3.3V</td><td>Alimentation du module</td></tr><tr><td>GND</td><td>GND</td><td>Masse commune</td></tr>
+<tr><td>RST</td><td>D9</td><td>Réinitialisation du lecteur</td></tr><tr><td>SDA / SS</td><td>D10</td><td>Sélection SPI du lecteur</td></tr>
+<tr><td>MOSI</td><td>D11</td><td>Données Arduino vers lecteur</td></tr><tr><td>MISO</td><td>D12</td><td>Données lecteur vers Arduino</td></tr><tr><td>SCK</td><td>D13</td><td>Horloge SPI</td></tr></table>
+<div class="callout"><b>Attention :</b> le RC522 fonctionne en 3,3 V. Ne reliez jamais sa broche VCC au 5 V de l’Arduino Uno. Respectez également les niveaux logiques 3,3 V du module.</div>
+<h3>5.2 LED de signalisation</h3>
+<table><tr><th>Élément</th><th>Connexion</th><th>Signification</th></tr>
+<tr><td>LED verte</td><td>Anode (patte longue) vers D5 via résistance ; cathode vers GND</td><td>Accès autorisé</td></tr>
+<tr><td>LED rouge</td><td>Anode (patte longue) vers D6 via résistance ; cathode vers GND</td><td>Accès refusé</td></tr></table>
+<p class="note">La résistance doit être en série avec chaque LED. La LED ne doit jamais être raccordée directement entre une sortie et GND sans résistance.</p>
+<h3>5.3 Schéma récapitulatif textuel</h3>
+<pre>ARDUINO UNO                 RC522
+3.3V  --------------------  VCC
+GND   --------------------  GND
+D9    --------------------  RST
+D10   --------------------  SDA / SS
+D11   --------------------  MOSI
+D12   --------------------  MISO
+D13   --------------------  SCK
+
+ARDUINO UNO                 SIGNALISATION
+D5 ---- résistance -----> anode LED verte
+GND --------------------> cathode LED verte
+
+D6 ---- résistance -----> anode LED rouge
+GND --------------------> cathode LED rouge</pre>
+<div class="check"><b>Validation câblage :</b> vérifiez chaque liaison une par une, puis contrôlez qu’aucun court-circuit ne relie 3,3 V et GND. Le lecteur doit être alimenté en 3,3 V.</div>
+</div>
+
+<h2>6. Vérification de l’état de la carte RFID</h2>
+<div class="card">
+<p>Avant d’exécuter le programme final, nous vérifions que la carte utilisée contient bien le secret attendu. La configuration attendue est :</p>
+<table><tr><th>Élément</th><th>Valeur attendue</th></tr><tr><td>Secteur</td><td>1</td></tr><tr><td>Bloc de données</td><td>4</td></tr><tr><td>Clé A</td><td><code>12 34 56 AB CD EF</code></td></tr><tr><td>Premiers octets du bloc 4</td><td><code>12 34 56 78</code></td></tr></table>
+<p>Le bloc 4 est le premier bloc de données du secteur 1. Le bloc 7 est le bloc trailer du secteur 1 : il contient notamment les clés et les bits d’accès. Ne cherchez pas à écrire le secret dans le bloc 7.</p>
+<p>Le programme de vérification ci-dessous est autonome. Il lit l’UID, s’authentifie avec la clé personnalisée, puis lit le bloc 4. Il ne modifie pas la carte.</p>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key cle;
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  byte octetsCle[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF};
+  memcpy(cle.keyByte, octetsCle, 6);
+
+  Serial.println(F("VERIFICATION DE LA CARTE"));
+  Serial.println(F("Presentez la carte..."));
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent()) return;
+  if (!rfid.PICC_ReadCardSerial()) return;
+
+  Serial.print(F("UID : "));
+  for (byte i = 0; i &lt; rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+    Serial.print(rfid.uid.uidByte[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
+
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, 4, &amp;cle, &amp;(rfid.uid));
+
+  if (status == MFRC522::STATUS_OK) {
+    byte buffer[18];
+    byte taille = sizeof(buffer);
+    status = rfid.MIFARE_Read(4, buffer, &amp;taille);
+
+    if (status == MFRC522::STATUS_OK) {
+      Serial.print(F("Bloc 4 : "));
+      for (byte i = 0; i &lt; 16; i++) {
+        if (buffer[i] &lt; 0x10) Serial.print('0');
+        Serial.print(buffer[i], HEX);
+        Serial.print(' ');
+      }
+      Serial.println();
+      if (buffer[0] == 0x12 &amp;&amp; buffer[1] == 0x34 &amp;&amp;
+          buffer[2] == 0x56 &amp;&amp; buffer[3] == 0x78) {
+        Serial.println(F("SECRET CONFORME"));
+      } else {
+        Serial.println(F("SECRET DIFFERENT"));
+      }
+    } else {
+      Serial.print(F("Erreur de lecture : "));
+      Serial.println(rfid.GetStatusCodeName(status));
+    }
+  } else {
+    Serial.print(F("Echec authentification : "));
+    Serial.println(rfid.GetStatusCodeName(status));
+  }
+
+  rfid.PCD_StopCrypto1();
+  rfid.PICC_HaltA();
+  delay(1000);
+}</code></pre>
+<div class="check"><b>Validation attendue :</b><pre>UID : 66 30 83 CB
+Bloc 4 : 12 34 56 78 00 00 00 00 00 00 00 00 00 00 00 00
+SECRET CONFORME</pre></div>
+<p>Si l’authentification échoue, vérifiez l’alimentation 3,3 V, les connexions SPI et la clé. Si l’authentification réussit mais que le secret est différent, n’exécutez pas encore le programme final : la carte n’est pas configurée avec les valeurs attendues. Passez à la section 6.1.</p>
+
+<h3>6.1 Si le résultat est « SECRET DIFFERENT » : écrire le secret</h3>
+<p>Si l’authentification réussit (la clé A est donc la bonne) mais que le bloc 4 ne contient pas <code>12 34 56 78</code>, par exemple parce qu’il est rempli de zéros, le secret n’a pas encore été écrit sur votre carte. Téléversez le programme ci-dessous, présentez la carte, puis relancez le programme de vérification.</p>
+<div class="callout"><b>Attention :</b> ce programme écrit uniquement dans le bloc 4. Ne modifiez jamais le numéro de bloc : une écriture dans le bloc 7 (trailer) pourrait rendre le secteur définitivement inutilisable.</div>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+#define BLOC_SECRET 4   // NE PAS MODIFIER
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key cle;
+
+byte donnees[16] = {
+  0x12, 0x34, 0x56, 0x78, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  byte octetsCle[6] = {0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF};
+  memcpy(cle.keyByte, octetsCle, 6);
+
+  Serial.println(F("ECRITURE DU SECRET (bloc 4)"));
+  Serial.println(F("Presentez la carte..."));
+}
+
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent()) return;
+  if (!rfid.PICC_ReadCardSerial()) return;
+
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A, BLOC_SECRET, &amp;cle, &amp;(rfid.uid));
+
+  if (status != MFRC522::STATUS_OK) {
+    Serial.print(F("Echec authentification : "));
+    Serial.println(rfid.GetStatusCodeName(status));
+  } else {
+    status = rfid.MIFARE_Write(BLOC_SECRET, donnees, 16);
+    if (status != MFRC522::STATUS_OK) {
+      Serial.print(F("Echec ecriture : "));
+      Serial.println(rfid.GetStatusCodeName(status));
+    } else {
+      byte buffer[18];
+      byte taille = sizeof(buffer);
+      status = rfid.MIFARE_Read(BLOC_SECRET, buffer, &amp;taille);
+      if (status == MFRC522::STATUS_OK &amp;&amp; memcmp(buffer, donnees, 16) == 0) {
+        Serial.println(F("SECRET ECRIT ET VERIFIE"));
+      } else {
+        Serial.println(F("Ecriture non confirmee"));
+      }
+    }
+  }
+
+  rfid.PCD_StopCrypto1();
+  rfid.PICC_HaltA();
+  delay(1500);
+}</code></pre>
+<div class="check"><b>Validation attendue :</b><pre>SECRET ECRIT ET VERIFIE</pre>Relancez ensuite le programme de vérification de la section 6 : il doit afficher <code>SECRET CONFORME</code>. Notez l’UID de votre carte et reportez-le dans le tableau <code>uidAutorise</code> du programme final (section 8).</div>
+<p class="note">Si vous obtenez « Echec authentification » ou « Echec ecriture », ne cherchez pas à forcer : la carte n’a pas la configuration prévue pour ce TP. Signalez-le à l’enseignant.</p>
+</div>
+
+<h2>7. Préparer le journal : réflexion avant de coder</h2>
+<div class="card">
+<p>Avant de programmer, réfléchissez aux informations qui seraient utiles à un administrateur après un incident.</p>
+<div class="answer"><b>Question :</b> au-delà de l’UID, de l’heure et de la décision, quelles informations pourrait-on conserver ? Pour chaque proposition, expliquez à quelle question elle permettrait de répondre.</div>
+<p>Exemples de champs possibles : identifiant du lecteur, motif du refus, numéro de porte, type d’événement, durée de lecture, état du système.</p>
+<h3>Structure utilisée dans ce TP</h3>
+<pre><code>struct Tentative {
+  byte uid[4];                 // identifiant de la carte
+  unsigned long horodatage;   // temps écoulé depuis le démarrage
+  bool autorisee;             // true = autorisé, false = refusé
+};
+
+const byte TAILLE_HISTORIQUE = 10;
+Tentative historique[TAILLE_HISTORIQUE];
+byte indexHistorique = 0;
+byte nbTentatives = 0;</code></pre>
+<p>Le tableau contient dix événements au maximum. Lorsque le tableau est plein, la prochaine tentative remplace la plus ancienne : c’est un <b>tampon circulaire</b>.</p>
+<div class="callout"><b>À comprendre :</b> ce journal est conservé en RAM. Il est donc temporaire : il disparaît lorsque l’Arduino est éteint ou redémarré. Ce n’est pas un stockage permanent.</div>
+</div>
+
+<h2>8. Programme complet — contrôle d’accès, journal et alerte</h2>
+<div class="card">
+<p>Le programme suivant remplace les versions de test précédentes. Il reprend le contrôle UID + secret, pilote les deux LED, enregistre chaque tentative, détecte les refus répétés et affiche l’historique avec la commande <code>h</code>.</p>
+<h3>8.1 Comprendre les paramètres</h3>
+<table><tr><th>Paramètre</th><th>Valeur</th><th>Rôle</th></tr>
+<tr><td><code>uidAutorise</code></td><td><code>66 30 83 CB</code></td><td>UID de la carte autorisée</td></tr>
+<tr><td><code>cleSecreteOctets</code></td><td><code>12 34 56 AB CD EF</code></td><td>Clé A du secteur 1</td></tr>
+<tr><td><code>secretAttendu</code></td><td><code>12 34 56 78</code></td><td>Valeur attendue au début du bloc 4</td></tr>
+<tr><td><code>TAILLE_HISTORIQUE</code></td><td>10</td><td>Nombre maximum d’événements conservés</td></tr>
+<tr><td><code>SEUIL_ALERTE</code></td><td>3</td><td>Nombre de refus déclenchant l’alerte</td></tr>
+<tr><td><code>FENETRE_MS</code></td><td>10000</td><td>Fenêtre de dix secondes</td></tr></table>
+<h3>8.2 Code complet à téléverser</h3>
+<pre><code>#include &lt;SPI.h&gt;
+#include &lt;MFRC522.h&gt;
+
+#define SS_PIN 10
+#define RST_PIN 9
+#define LED_VERTE 5
+#define LED_ROUGE 6
+
+MFRC522 rfid(SS_PIN, RST_PIN);
+MFRC522::MIFARE_Key cleSecrete;
+
+// Parametres de la carte source
+byte cleSecreteOctets[6] = {
+  0x12, 0x34, 0x56, 0xAB, 0xCD, 0xEF
+};
+byte secretAttendu[4] = {
+  0x12, 0x34, 0x56, 0x78
+};
+byte uidAutorise[4] = {
+  0x66, 0x30, 0x83, 0xCB
+};
+
+// Structure d'un evenement du journal
+struct Tentative {
+  byte uid[4];
+  unsigned long horodatage;
+  bool autorisee;
+};
+
+const byte TAILLE_HISTORIQUE = 10;
+Tentative historique[TAILLE_HISTORIQUE];
+byte indexHistorique = 0; // prochaine case a remplir
+byte nbTentatives = 0;    // nombre d'entrees valides
+
+// Parametres de detection
+const byte SEUIL_ALERTE = 3;
+const unsigned long FENETRE_MS = 10000UL;
+byte compteurRefus = 0;
+unsigned long premierRefusDeLaSerie = 0;
+bool alerteDejaSignalee = false;
+
+void setup() {
+  Serial.begin(9600);
+  SPI.begin();
+  rfid.PCD_Init();
+
+  pinMode(LED_VERTE, OUTPUT);
+  pinMode(LED_ROUGE, OUTPUT);
+  digitalWrite(LED_VERTE, LOW);
+  digitalWrite(LED_ROUGE, LOW);
+
+  memcpy(cleSecrete.keyByte, cleSecreteOctets, 6);
+
+  Serial.println(F("CONTROLE D'ACCES RFID"));
+  Serial.println(F("Verification UID + secret, journalisation active."));
+  Serial.println(F("Tapez h puis Entree pour afficher l'historique."));
+}
+
+bool uidCorrespond() {
+  if (rfid.uid.size != 4) return false;
+
+  for (byte i = 0; i &lt; 4; i++) {
+    if (rfid.uid.uidByte[i] != uidAutorise[i]) return false;
+  }
+  return true;
+}
+
+bool verifierSecret() {
+  MFRC522::StatusCode status = rfid.PCD_Authenticate(
+    MFRC522::PICC_CMD_MF_AUTH_KEY_A,
+    4,
+    &amp;cleSecrete,
+    &amp;(rfid.uid)
+  );
+
+  if (status != MFRC522::STATUS_OK) {
+    rfid.PCD_StopCrypto1();
+    return false;
+  }
+
+  byte buffer[18];
+  byte taille = sizeof(buffer);
+  status = rfid.MIFARE_Read(4, buffer, &amp;taille);
+  rfid.PCD_StopCrypto1();
+
+  if (status != MFRC522::STATUS_OK) return false;
+
+  return memcmp(buffer, secretAttendu, 4) == 0;
+}
+
+void enregistrerTentative(bool autorisee) {
+  // Copie de l'UID lu dans la prochaine case disponible
+  for (byte i = 0; i &lt; 4; i++) {
+    historique[indexHistorique].uid[i] = rfid.uid.uidByte[i];
+  }
+
+  historique[indexHistorique].horodatage = millis();
+  historique[indexHistorique].autorisee = autorisee;
+
+  // Avance dans le tableau ; revient a zero apres la derniere case
+  indexHistorique = (indexHistorique + 1) % TAILLE_HISTORIQUE;
+
+  if (nbTentatives &lt; TAILLE_HISTORIQUE) {
+    nbTentatives++;
+  }
+}
+
+void detecterAnomalie(bool autorisee) {
+  unsigned long maintenant = millis();
+
+  if (autorisee) {
+    // Une authentification reussie interrompt la serie de refus
+    compteurRefus = 0;
+    alerteDejaSignalee = false;
+    return;
+  }
+
+  // Premier refus de la serie ou expiration de la fenetre
+  if (compteurRefus == 0 ||
+      (maintenant - premierRefusDeLaSerie) &gt; FENETRE_MS) {
+    compteurRefus = 1;
+    premierRefusDeLaSerie = maintenant;
+    alerteDejaSignalee = false;
+  } else {
+    compteurRefus++;
+  }
+
+  // Une seule alerte est emise pour la serie en cours
+  if (compteurRefus &gt;= SEUIL_ALERTE &amp;&amp; !alerteDejaSignalee) {
+    Serial.println(F("!!! ALERTE : 3 refus rapproches - comportement suspect !!!"));
+    alerteDejaSignalee = true;
+  }
+}
+
+void afficherUID(const byte uid[]) {
+  for (byte i = 0; i &lt; 4; i++) {
+    if (uid[i] &lt; 0x10) Serial.print('0');
+    Serial.print(uid[i], HEX);
+    if (i &lt; 3) Serial.print(' ');
+  }
+}
+
+void afficherHistorique() {
+  Serial.println();
+  Serial.println(F("===== HISTORIQUE DES TENTATIVES ====="));
+
+  if (nbTentatives == 0) {
+    Serial.println(F("Aucune tentative enregistree."));
+    return;
+  }
+
+  // La prochaine case a remplir est aussi la plus ancienne
+  // lorsque le tableau est plein. Cette formule fonctionne
+  // egalement avant que le tableau soit complet.
+  byte debut = (indexHistorique + TAILLE_HISTORIQUE
+                - nbTentatives) % TAILLE_HISTORIQUE;
+
+  for (byte i = 0; i &lt; nbTentatives; i++) {
+    byte position = (debut + i) % TAILLE_HISTORIQUE;
+
+    Serial.print(i + 1);
+    Serial.print(F(". UID : "));
+    afficherUID(historique[position].uid);
+
+    Serial.print(F(" | t+"));
+    Serial.print(historique[position].horodatage / 1000UL);
+    Serial.print(F(" s | "));
+
+    if (historique[position].autorisee) {
+      Serial.println(F("AUTORISE"));
+    } else {
+      Serial.println(F("REFUSE"));
+    }
+  }
+
+  Serial.println(F("===================================="));
+}
+
+void traiterCommandeSerie() {
+  if (!Serial.available()) return;
+
+  char commande = Serial.read();
+
+  if (commande == 'h' || commande == 'H') {
+    afficherHistorique();
+  }
+}
+
+void loop() {
+  // La commande serie est lue avant d'attendre une carte.
+  traiterCommandeSerie();
+
+  if (!rfid.PICC_IsNewCardPresent()) return;
+  if (!rfid.PICC_ReadCardSerial()) return;
+
+  Serial.print(F("UID detecte : "));
+  for (byte i = 0; i &lt; rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] &lt; 0x10) Serial.print('0');
+    Serial.print(rfid.uid.uidByte[i], HEX);
+    Serial.print(' ');
+  }
+  Serial.println();
+
+  bool uidConnu = uidCorrespond();
+  bool secretValide = false;
+
+  // On ne lit le secteur protege que si l'UID est connu.
+  if (uidConnu) {
+    secretValide = verifierSecret();
+  }
+
+  bool autorisee = uidConnu &amp;&amp; secretValide;
+
+  // 1. Enregistrer chaque passage
+  enregistrerTentative(autorisee);
+
+  // 2. Rechercher une serie de refus
+  detecterAnomalie(autorisee);
+
+  // 3. Afficher la decision et commander les LED
+  if (autorisee) {
+    Serial.println(F("ACCES AUTORISE"));
+    digitalWrite(LED_VERTE, HIGH);
+    digitalWrite(LED_ROUGE, LOW);
+  } else {
+    Serial.println(F("ACCES REFUSE"));
+    digitalWrite(LED_VERTE, LOW);
+    digitalWrite(LED_ROUGE, HIGH);
+  }
+
+  delay(1200);
+  digitalWrite(LED_VERTE, LOW);
+  digitalWrite(LED_ROUGE, LOW);
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+  delay(400);
+}</code></pre>
+<div class="callout"><b>Pourquoi le code distingue-t-il les étapes ?</b><br><code>uidCorrespond()</code> vérifie l’identifiant. <code>verifierSecret()</code> authentifie le secteur et compare les quatre premiers octets du bloc 4. <code>enregistrerTentative()</code> mémorise le résultat. <code>detecterAnomalie()</code> surveille les refus rapprochés. <code>afficherHistorique()</code> restitue les événements dans l’ordre chronologique.</div>
+</div>
+
+<h2>9. Téléversement et validation fonctionnelle</h2>
+<div class="card">
+<ol>
+<li>Dans l’Arduino IDE, sélectionnez la carte Arduino Uno et le port COM correspondant.</li>
+<li>Vérifiez que la bibliothèque <code>MFRC522</code> est installée.</li>
+<li>Copiez le programme complet de la section précédente dans un nouveau sketch.</li>
+<li>Vérifiez que l’UID correspond à votre carte autorisée : <code>66 30 83 CB</code> (ou l’UID relevé sur votre propre carte).</li>
+<li>Cliquez sur Vérifier, puis Téléverser.</li>
+<li>Ouvrez le moniteur série et sélectionnez 9600 bauds.</li>
+</ol>
+<h3>Test 1 — Carte autorisée</h3>
+<p>Présentez la carte configurée avec l’UID et le secret attendus.</p>
+<div class="check">Résultat attendu : message <code>ACCES AUTORISE</code> et allumage temporaire de la LED verte. La LED rouge reste éteinte.</div>
+<h3>Test 2 — Carte inconnue</h3>
+<p>Présentez une autre carte dont l’UID ne figure pas dans le programme.</p>
+<div class="check">Résultat attendu : message <code>ACCES REFUSE</code> et allumage temporaire de la LED rouge. La LED verte reste éteinte.</div>
+<h3>Test 3 — Déclenchement de l’alerte</h3>
+<p>Présentez la carte inconnue trois fois de suite en moins de dix secondes. Respectez le délai du programme et réalisez les trois passages rapidement.</p>
+<div class="check">Résultat attendu au troisième refus :<pre>!!! ALERTE : 3 refus rapproches - comportement suspect !!!</pre>L’alerte n’est affichée qu’une fois pour cette série. Un accès autorisé remet le compteur à zéro.</div>
+<h3>Test 4 — Affichage de l’historique</h3>
+<p>Dans le moniteur série, envoyez la lettre <code>h</code>. Selon le réglage du moniteur, choisissez « Aucune fin de ligne » ou « Nouvelle ligne ».</p>
+<div class="check">Résultat attendu : les dernières tentatives s’affichent dans l’ordre, avec UID, temps écoulé depuis le démarrage et décision.</div>
+<pre>===== HISTORIQUE DES TENTATIVES =====
+1. UID : 66 30 83 CB | t+12 s | AUTORISE
+2. UID : XX XX XX XX | t+15 s | REFUSE
+3. UID : XX XX XX XX | t+17 s | REFUSE
+4. UID : XX XX XX XX | t+19 s | REFUSE
+====================================</pre>
+<p class="note">Les valeurs XX représentent l’UID réel de la carte inconnue. Les temps dépendent de votre manipulation. L’historique conserve au maximum dix événements ; les plus anciens sont remplacés lorsque le tableau est plein.</p>
+</div>
+
+<h2>10. Comprendre et valider le fonctionnement du programme</h2>
+<div class="card">
+<table><tr><th>Élément du code</th><th>Explication</th></tr>
+<tr><td><code>struct Tentative</code></td><td>Définit les champs d’un événement du journal.</td></tr>
+<tr><td><code>historique[10]</code></td><td>Tableau qui conserve dix tentatives au maximum.</td></tr>
+<tr><td><code>indexHistorique</code></td><td>Position de la prochaine entrée ; revient à zéro à la fin du tableau.</td></tr>
+<tr><td><code>nbTentatives</code></td><td>Nombre d’entrées valides actuellement conservées.</td></tr>
+<tr><td><code>millis()</code></td><td>Fournit un temps relatif en millisecondes depuis le démarrage.</td></tr>
+<tr><td><code>SEUIL_ALERTE</code></td><td>Nombre de refus rapprochés nécessaire pour déclencher l’alerte.</td></tr>
+<tr><td><code>FENETRE_MS</code></td><td>Durée maximale de la fenêtre d’observation, ici 10 secondes.</td></tr>
+<tr><td><code>alerteDejaSignalee</code></td><td>Évite d’imprimer le même message d’alerte à chaque refus supplémentaire de la même série.</td></tr></table>
+<h3>Pourquoi l’historique est-il circulaire ?</h3>
+<p>La mémoire de l’Arduino Uno est limitée. On ne peut pas conserver indéfiniment tous les événements. Le tableau circulaire garde les dix événements les plus récents et réutilise la case la plus ancienne.</p>
+<h3>Pourquoi la commande série est-elle traitée au début de <code>loop()</code> ?</h3>
+<p>Le programme doit pouvoir recevoir <code>h</code> même lorsqu’aucune carte n’est présentée. Si la lecture RFID provoquait un retour immédiat avant le traitement de la commande, l’historique ne serait pas accessible sans présenter une carte.</p>
+</div>
+
+<h2>11. Dépannage</h2>
+<div class="card">
+<table><tr><th>Symptôme</th><th>Vérifications et corrections</th></tr>
+<tr><td>Le lecteur ne détecte aucune carte</td><td>Vérifier 3,3 V, GND, SS/SDA sur D10, RST sur D9 et les lignes SPI D11, D12, D13.</td></tr>
+<tr><td>Authentification impossible</td><td>Vérifier que la carte est bien une MIFARE Classic compatible et que la clé A saisie correspond à celle du secteur 1.</td></tr>
+<tr><td>La carte connue est refusée</td><td>Vérifier l’UID octet par octet, la clé A, puis le secret au bloc 4. Vérifier aussi que le programme utilise bien les mêmes valeurs que la carte.</td></tr>
+<tr><td>« SECRET DIFFERENT » avec un bloc 4 rempli de zéros</td><td>Le secret n’a pas été écrit sur la carte : suivre la section 6.1, puis relancer la vérification.</td></tr>
+<tr><td>« Echec ecriture » alors que l’authentification réussit</td><td>Les bits d’accès du secteur interdisent probablement l’écriture avec la clé A. Ne pas forcer : signaler la carte à l’enseignant.</td></tr>
+<tr><td>La LED ne s’allume pas</td><td>Vérifier le sens de la LED, la résistance, la masse et la broche utilisée (D5 ou D6).</td></tr>
+<tr><td>L’alerte ne se déclenche pas</td><td>Présenter trois fois une carte refusée en moins de dix secondes. Un accès autorisé remet le compteur à zéro.</td></tr>
+<tr><td>La commande h ne fonctionne pas</td><td>Vérifier le débit 9600 bauds et envoyer la lettre h. Vérifier que la fonction de traitement série est appelée au début de loop().</td></tr>
+<tr><td>L’historique est vide</td><td>Présenter au moins une carte après le démarrage du programme. Le journal est en RAM et repart de zéro après redémarrage.</td></tr></table>
+</div>
+
+<h2>12. Analyse et questions à rendre</h2>
+<div class="card">
+<ol>
+<li>Pourquoi un journal que l’on peut modifier ou effacer librement a-t-il une valeur limitée comme preuve en cas d’incident ?</li>
+<li>Quelles informations un attaquant pourrait-il déduire en consultant un historique contenant des UID et des temps de passage ?</li>
+<li>Pourquoi <code>millis()</code> ne permet-il pas de connaître l’heure réelle d’un événement ? Quel matériel pourrait apporter une heure réelle ?</li>
+<li>Le seuil de trois refus en dix secondes est-il adapté à toutes les situations ? Expliquez le compromis entre détection rapide et fausses alertes.</li>
+<li>Que se passe-t-il lorsque plus de dix tentatives sont enregistrées ? Pourquoi ce choix a-t-il été fait ?</li>
+<li>Proposez une architecture de journalisation centralisée pour un bâtiment équipé de 50 lecteurs RFID. Votre schéma doit montrer les lecteurs, le réseau, le serveur de journalisation, le stockage et les administrateurs.</li>
+<li>Précisez qui peut consulter les journaux, comment empêcher leur modification et combien de temps les conserver. Justifiez vos choix.</li>
+</ol>
+</div>
+
+<h2>13. Schéma d’architecture centralisée — travail demandé</h2>
+<div class="card">
+<p>Réalisez un schéma comprenant au minimum :</p>
+<ul><li>50 lecteurs RFID répartis dans le bâtiment ;</li><li>un réseau local sécurisé (VLAN dédié ou réseau IoT) ;</li><li>un serveur central qui reçoit les événements ;</li><li>une base ou un stockage de journaux en ajout uniquement (append-only) ;</li><li>un accès réservé aux administrateurs habilités ;</li><li>une sauvegarde et une politique de conservation.</li></ul>
+<pre>50 lecteurs RFID
+       |
+       v
+Reseau local securise / VLAN IoT
+       |
+       v
+Passerelle ou serveur de collecte
+       |
+       v
+Serveur central de journalisation
+       |
+       +----> Stockage protege / append-only
+       |
+       +----> Alertes / supervision
+                    |
+                    v
+          Administrateurs habilites</pre>
+<p>Le schéma est une proposition à compléter et à justifier, pas une architecture imposée.</p>
+</div>
+
+<h2>14. Bonus facultatifs</h2>
+<div class="card">
+<h3>Bonus 1 — Distinguer les causes de refus</h3>
+<p>Faites évoluer la structure pour différencier un UID inconnu, un échec d’authentification et un secret incorrect. Expliquez pourquoi cette information améliore l’analyse d’incident.</p>
+<h3>Bonus 2 — Seuil configurable</h3>
+<p>Ajoutez une commande série permettant de modifier le seuil d’alerte, par exemple <code>s5</code> pour passer à cinq refus. Contrôlez les valeurs acceptées et justifiez l’intérêt d’un seuil configurable.</p>
+<h3>Bonus 3 — Contrôle d’intégrité simplifié</h3>
+<p>Calculez une empreinte simple (par exemple un XOR cumulatif) sur les événements du journal et affichez-la. Expliquez pourquoi ce mécanisme pédagogique ne remplace pas une signature cryptographique ni un stockage distant protégé.</p>
+</div>
+
+<h2>15. Livrables à déposer</h2>
+<div class="card">
+<ul>
+<li>Une proposition de champs complémentaires pour le journal, avec justification.</li>
+<li>Le programme Arduino complet, commenté.</li>
+<li>Une capture du moniteur série montrant une carte autorisée, des refus et au moins une alerte.</li>
+<li>Une capture de l’historique affiché avec la commande <code>h</code>.</li>
+<li>Un schéma d’architecture centralisée pour 50 lecteurs.</li>
+<li>Les réponses aux sept questions d’analyse.</li>
+<li>Les bonus réalisés, le cas échéant.</li>
+</ul>
+</div>
+
+<h2>16. Glossaire</h2>
+<div class="card"><table><tr><th>Terme</th><th>Définition</th></tr>
+<tr><td>Journalisation / logging</td><td>Enregistrement chronologique des événements d’un système.</td></tr>
+<tr><td>UID</td><td>Identifiant présenté par une carte RFID.</td></tr>
+<tr><td>RTC</td><td>Real-Time Clock : horloge temps réel, généralement maintenue par une pile.</td></tr>
+<tr><td><code>millis()</code></td><td>Fonction Arduino qui renvoie le nombre de millisecondes depuis le démarrage.</td></tr>
+<tr><td>Tampon circulaire</td><td>Structure qui réutilise les cases d’un tableau lorsque sa capacité maximale est atteinte.</td></tr>
+<tr><td>Intégrité</td><td>Propriété garantissant qu’une donnée n’a pas été modifiée de manière non autorisée.</td></tr>
+<tr><td>Append-only</td><td>Mode de stockage dans lequel on ajoute des entrées sans modifier les précédentes.</td></tr>
+<tr><td>Faux positif</td><td>Alerte déclenchée alors qu’il n’y a pas de comportement réellement malveillant.</td></tr>
+<tr><td>Centralisation</td><td>Regroupement des journaux de plusieurs équipements sur une infrastructure commune.</td></tr></table></div>
+
+<footer>
+<p><b>Séance 8 — Sécurité RFID</b></p>
+<p>Le programme utilise une mémoire temporaire et un horodatage relatif. Il s’agit d’un prototype pédagogique, et non d’un système de contrôle d’accès prêt à être déployé en production.</p>
+</footer>
+</main>
+</body>
+</html>
