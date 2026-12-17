@@ -92,7 +92,7 @@
     <span class="tag">progression</span>
     <table>
       <tr><th>#</th><th>Séance</th><th>Thème</th></tr>
-      <tr><td>1</td><td>1h30</td><td>RFID : principes, fréquences, normes et menaces</td></tr><tr><td>2</td><td>1h30</td><td>Prise en main du SDR — sans up-converter</td></tr><tr><td>3</td><td>1h30</td><td>Prise en main du SDR (phases A et B)</td></tr><tr><td>4</td><td>1h30</td><td>Arduino + RC522 : câblage, lecture d'UID et liste blanche</td></tr><tr><td>5</td><td>1h30</td><td>Lecture/écriture de secteurs Mifare Classic</td></tr><tr><td>6</td><td>1h30</td><td>Atelier clonage et rejeu</td></tr><tr><td>7</td><td>1h30</td><td>Corriger la faille : authentification par secteur protégé</td></tr><tr><td>8</td><td>1h30</td><td>Journalisation et horodatage des accès</td></tr><tr><td>9</td><td>1h30</td><td>Approfondissement et lancement du projet final</td></tr><tr><td>10</td><td>1h30</td><td>Attaques avancées (étude de cas)</td></tr><tr><td>11</td><td>1h30</td><td>Contre-mesures et conception sécurisée</td></tr><tr><td>12</td><td>1h30</td><td>Soutenances et synthèse</td></tr>
+      <tr><td>1</td><td>1h30</td><td>RFID : principes, fréquences, normes et menaces</td></tr><tr><td>2</td><td>1h30</td><td>Prise en main du SDR — sans up-converter</td></tr><tr><td>3</td><td>1h30</td><td>Prise en main du SDR (phases A et B)</td></tr><tr><td>4</td><td>1h30</td><td>Arduino + RC522 : câblage, lecture d'UID et liste blanche</td></tr><tr><td>5</td><td>1h30</td><td>Lecture/écriture de secteurs Mifare Classic</td></tr><tr><td>6</td><td>1h30</td><td>Copie mémoire et limites du clonage RFID</td></tr><tr><td>7</td><td>1h30</td><td>Renforcer le contrôle d'accès face à la copie et au clonage</td></tr><tr><td>8</td><td>1h30</td><td>Journalisation et détection d'anomalies</td></tr><tr><td>9</td><td>1h30</td><td>Lancement du projet de fin de module</td></tr><tr><td>10</td><td>1h30</td><td>Développement accompagné</td></tr><tr><td>11</td><td>1h30</td><td>Intégration, tests et validation</td></tr><tr><td>12</td><td>1h30</td><td>Soutenance : présentation et démonstration</td></tr>
     </table>
   </div>
 </section>
@@ -127,38 +127,38 @@
 </section>
 <section id="s6">
   <h2><span class="num">06</span> <a href="seance-6.html">Copie mémoire et limites du clonage RFID</a></h2>
-  <p>Clonage d'UID sur carte magique (ou simulation logicielle), strictement limité au matériel de la mallette, puis test du clone contre la liste blanche de la séance 4 — démonstration que le clone passe le contrôle. Discussion du cadre légal (accès frauduleux à un STAD).</p>
-  <div class="livrable"><b>Livrable :</b> compte-rendu d'attaque, preuve du contournement, limites légales rencontrées.</div>
+  <p>Copie du bloc 4 entre deux cartes Mifare Classic standard (source et cible), sans carte magique. Démonstration que la copie de données seule ne trompe pas la liste blanche fondée sur l'UID — mais que l'UID reste un simple identifiant, pas une preuve cryptographique. Rappel du cadre légal (accès frauduleux à un STAD).</p>
+  <div class="livrable"><b>Livrable :</b> compte-rendu comparatif des deux cartes (UID et bloc 4), capture du test contre la liste blanche, réponses aux questions d'analyse.</div>
 </section>
 <section id="s7">
-  <h2><span class="num">07</span> <a href="seance-7.html">Corriger la faille : authentification par secteur protégé</a></h2>
-  <p>Ajout d'un second facteur de vérification (clé personnalisée + secret dans un secteur de données) au système de la séance 4, pour résister au clone de la séance 6. Test comparatif badge légitime / clone.</p>
-  <div class="livrable"><b>Livrable :</b> code source, nouvelle clé notée, capture des deux tests (autorisé / refusé).</div>
+  <h2><span class="num">07</span> <a href="seance-7.html">Renforcer le contrôle d'accès face à la copie et au clonage</a></h2>
+  <p>Ajout d'une seconde couche de vérification (clé A commune à la classe + secret dans le secteur 1), indépendante de l'UID, pour résister à la fois à une copie de bloc (séance 6) et à un hypothétique clonage d'UID. Trois tests : carte source, carte cible, puis UID de la cible accepté sans le secret (simulation d'un clonage réussi).</p>
+  <div class="livrable"><b>Livrable :</b> code source, clé A notée, captures des trois tests (source autorisée / cible refusée / cible refusée malgré UID accepté).</div>
 </section>
 <section id="s8">
-  <h2><span class="num">08</span> <a href="seance-8.html">Journalisation et horodatage des accès</a></h2>
-  <p>Enrichir le système de la séance 7 avec un historique horodaté des tentatives d'accès (via millis()), et discuter des limites d'une journalisation locale sans horloge réelle.</p>
-  <div class="livrable"><b>Livrable :</b> code source + capture d'un historique de plusieurs tentatives.</div>
+  <h2><span class="num">08</span> <a href="seance-8.html">Journalisation et détection d'anomalies</a></h2>
+  <p>Conception d'une structure de journal avant codage, enregistrement horodaté des tentatives, détection d'un comportement suspect (seuil de refus consécutifs), et réflexion sur l'intégrité du journal, la vie privée et une architecture de journalisation centralisée.</p>
+  <div class="livrable"><b>Livrable :</b> propositions de champs du journal, code source, capture d'un historique avec alerte déclenchée, schéma d'architecture centralisée, réponses d'analyse.</div>
 </section>
 <section id="s9">
-  <h2><span class="num">09</span> <a href="seance-9.html">Approfondissement et lancement du projet final</a></h2>
-  <p>Rappel des deux options du projet final et des critères d'évaluation. Travail autonome en binôme avec tutorat renforcé : choix de l'option, répartition des tâches, premier jalon.</p>
-  <div class="livrable"><b>Livrable :</b> note de cadrage du projet (option, répartition, jalon).</div>
+  <h2><span class="num">09</span> <a href="seance-9.html">Lancement du projet de fin de module</a></h2>
+  <p>Choix du sujet en binôme (parmi 7 thèmes à périmètre conseillé, ou proposition personnalisée validée en séance), rédaction d'un cahier des charges structuré en 3 niveaux d'exigence (obligatoire, intermédiaire, bonus), esquisse d'architecture avec repérage des couches de sécurité, identification des risques techniques.</p>
+  <div class="livrable"><b>Livrable (Teams) :</b> cahier des charges par niveau, schéma d'architecture annoté, risques identifiés.</div>
 </section>
 <section id="s10">
-  <h2><span class="num">10</span> <a href="seance-10.html">Attaques avancées (étude de cas)</a></h2>
-  <p>Attaques Crypto1 (darkside, nested authentication), attaques relais sur badges sans contact, outils dédiés (Proxmark3, Flipper Zero) en complément du kit — traité en étude de cas / démonstrations commentées.</p>
-  <div class="livrable"><b>Livrable :</b> QCM de compréhension.</div>
+  <h2><span class="num">10</span> <a href="seance-10.html">Développement accompagné</a></h2>
+  <p>Travail en autonomie sur le projet choisi en séance 9, avec accompagnement du formateur pour résoudre les difficultés techniques. La séance se termine par un point de contrôle obligatoire : preuve d'un premier résultat fonctionnel, même limité.</p>
+  <div class="livrable"><b>Livrable (Teams) :</b> point de contrôle — preuve du résultat fonctionnel, statut (ce qui fonctionne / en cours / bloque), risques mis à jour.</div>
 </section>
 <section id="s11">
-  <h2><span class="num">11</span> <a href="seance-11.html">Contre-mesures et conception sécurisée</a></h2>
-  <p>Mifare DESFire et cryptographie forte, authentification mutuelle, UID aléatoire, limitation de portée (blindage, Faraday), bonnes pratiques (anti-rejeu, horodatage, journalisation), sensibilisation utilisateur.</p>
-  <div class="livrable"><b>Livrable :</b> cahier des charges de sécurisation d'un contrôle d'accès RFID fictif.</div>
+  <h2><span class="num">11</span> <a href="seance-11.html">Intégration, tests et validation</a></h2>
+  <p>Intégration de bout en bout des différentes briques du projet, campagne de tests structurée (cas positifs, négatifs, limites), corrections, documentation minimale et préparation du scénario de démonstration pour la soutenance.</p>
+  <div class="livrable"><b>Livrable (Teams) :</b> projet finalisé, documentation, grille de tests remplie.</div>
 </section>
 <section id="s12">
-  <h2><span class="num">12</span> <a href="seance-12.html">Soutenances et synthèse</a></h2>
-  <p>Présentation des projets, debrief collectif, quiz final de synthèse.</p>
-  
+  <h2><span class="num">12</span> <a href="seance-12.html">Soutenance : présentation et démonstration</a></h2>
+  <p>Passage de chaque binôme (5 minutes + 1 minute de transition) : présentation du sujet et de l'architecture, démonstration en direct d'un cas positif et d'un cas négatif, bilan, puis questions individuelles posées séparément aux deux membres du binôme.</p>
+  <div class="livrable"><b>Livrable :</b> support de présentation (3 à 5 diapositives), déposé avant le début de la séance.</div>
 </section>
 </section>
 
