@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Séance 12 — Soutenance : présentation et démonstration</title>
+<style>
+:root{
+  --bg:#f4f2ec; --surface:#ffffff; --surface-2:#eceae2;
+  --text:#1b1f1d; --text-dim:#5b6460; --accent:#0f6b5c; --accent-2:#b5742a;
+  --border:#dcd8cb; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181a;--surface:#1c2224;--surface-2:#232b2d;--text:#e9ece9;--text-dim:#99a39c;--accent:#5fd3b5;--accent-2:#e3a65c;--border:#2e3638;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6;padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 1.2rem;padding-top:calc(.9rem + env(safe-area-inset-top,0px));display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header h1{font-size:1rem;margin:0}header h1 span{color:var(--accent);font-family:var(--mono);font-size:.85rem;display:block;font-weight:600}
+header a.back{font-size:.78rem;color:var(--text-dim);text-decoration:none;border:1px solid var(--border);padding:.3rem .7rem;border-radius:999px}
+main{max-width:760px;margin:0 auto;padding:2rem 1.2rem 5rem}h2{font-size:1.1rem;color:var(--accent-2);text-transform:uppercase;letter-spacing:.06em;margin:2.2rem 0 .8rem}
+h2.titre{color:var(--text);text-transform:none;letter-spacing:0;font-size:1.5rem;margin:.6rem 0 0}h3{font-size:.95rem;color:var(--accent);margin:1.3rem 0 .4rem}h3:first-child{margin-top:0}
+p{margin:.5rem 0}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.3rem 1.5rem}
+.badge{display:inline-block;font-family:var(--mono);font-size:.72rem;background:var(--surface-2);color:var(--accent);padding:.2rem .6rem;border-radius:6px}.badge.materiel{color:var(--accent-2)}
+.meta-row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.livrable{margin-top:1.5rem;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.livrable b{color:var(--accent)}.alerte{margin:1rem 0;padding:.8rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}.alerte b{color:var(--accent-2)}
+.resultat{margin:.6rem 0;padding:.6rem .9rem;background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:.9rem}.resultat b{color:var(--accent)}
+.objectif{margin:.6rem 0 1rem;padding:.7rem 1rem;background:var(--surface-2);border-left:3px solid var(--accent-2);border-radius:0 8px 8px 0}
+.objectif b{color:var(--accent-2);display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.35rem}
+.objectif ul{margin:.2rem 0 0;padding-left:1.1rem}.objectif li{margin-bottom:.2rem}
+.niveau{margin:.8rem 0;padding:.9rem 1.1rem;border-radius:10px;border:1px solid var(--border)}
+.niveau.obligatoire{background:var(--surface-2);border-left:3px solid var(--accent)}
+.niveau.intermediaire{background:var(--surface-2);border-left:3px solid var(--accent-2)}
+.niveau.bonus{background:var(--surface-2);border-left:3px dashed var(--text-dim)}
+.niveau b{display:block;margin-bottom:.3rem}
+ol,ul{margin:.4rem 0;padding-left:1.2rem}li{margin-bottom:.4rem}code{font-family:var(--mono);font-size:.85em;background:var(--surface-2);padding:.1rem .3rem;border-radius:4px}
+.overflow{overflow-x:auto;margin-top:.5rem}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-dim);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em}.note{font-size:.85rem;color:var(--text-dim)}
+.nav-foot{display:flex;justify-content:space-between;margin-top:2.5rem;font-size:.85rem}.nav-foot a{color:var(--text-dim);text-decoration:none}.nav-foot a:hover{color:var(--accent)}
+.checklist{margin:.6rem 0;padding:0}.checklist li{list-style:none;margin-bottom:.5rem;padding-left:1.6rem;position:relative}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1>Séance 12<span>Sécurité RFID</span></h1><a class="back" href="index.html">← Accueil</a></header>
+<main>
+  <div class="meta-row">
+    <span class="badge">1h30</span>
+    <span class="badge materiel">🧰 Votre projet finalisé + votre support (3-5 diapositives) + de quoi démontrer en direct</span>
+  </div>
+  <h2 class="titre">Soutenance : présentation et démonstration</h2>
+  <p class="note">Fil rouge : c'est la dernière étape du module. Chaque binôme présente son projet, le démontre en direct, et répond individuellement à des questions — pour vérifier non seulement ce qui a été construit, mais que chacun des deux membres le maîtrise.</p>
+
+  <div class="alerte"><b>Pas de temps de développement aujourd'hui :</b> le projet déposé à la fin de la séance 11 est la version qui sera évaluée. Seules des corrections mineures de dernière minute (ex. : un câble débranché) sont tolérées avant votre passage.</div>
+
+  <h2>Objectifs de la séance</h2>
+  <div class="card">
+    <p>À l'issue de cette séance, chaque binôme doit avoir :</p>
+    <ul>
+      <li>Présenté son projet de façon claire et structurée en 5 minutes.</li>
+      <li>Démontré en direct au moins un scénario positif et un scénario négatif.</li>
+      <li>Explicité comment les notions de sécurité du cours (authentification, défense en profondeur, journalisation) ont été intégrées.</li>
+      <li>Répondu individuellement, chaque membre séparément, à au moins une question sur le projet.</li>
+    </ul>
+  </div>
+
+  <h2>Déroulé</h2>
+  <div class="card">
+    <p>Passage de chaque binôme : <b>5 minutes de présentation et démonstration</b>, suivies d'<b>1 minute de transition</b> avant le binôme suivant. L'ordre de passage est communiqué en début de séance.</p>
+    <p class="note">Avec un grand nombre de binômes, ce format laisse peu de marge : soyez prêts à passer dès que le binôme précédent termine, support déjà ouvert et matériel déjà en main.</p>
+  </div>
+
+  <h2>Format imposé du passage (5 minutes)</h2>
+  <div class="card">
+    <ol>
+      <li><b>Présentation du sujet et de l'objectif</b> (30-45 secondes) — quel problème votre projet résout-il ?</li>
+      <li><b>Architecture</b> (30-45 secondes) — reprenez votre schéma de la séance 9, mis à jour si besoin.</li>
+      <li><b>Démonstration en direct</b> (2 à 2,5 minutes) — au moins un scénario positif et un scénario négatif, repris de votre grille de tests de la séance 11.</li>
+      <li><b>Bilan</b> (30-45 secondes) — ce qui fonctionne, ce qui reste perfectible, niveau atteint (obligatoire/intermédiaire/bonus).</li>
+      <li><b>Questions individuelles</b> (le temps restant) — chaque membre du binôme répond à au moins une question, posée séparément.</li>
+    </ol>
+  </div>
+
+  <h2>Ce qu'il faut préparer avant de passer</h2>
+  <div class="card">
+    <ul class="checklist">
+      <li>Support de 3 à 5 diapositives maximum (pas plus — au-delà, vous perdrez du temps de démonstration).</li>
+      <li>Démonstration répétée au moins une fois dans les conditions réelles (même matériel, même ordre d'actions).</li>
+      <li>Une capture vidéo ou des captures d'écran de secours, en cas de problème matériel le jour J.</li>
+      <li>Chaque membre du binôme sait expliquer l'ensemble du projet, pas seulement la partie qu'il a codée personnellement.</li>
+      <li>Support déposé sur Teams avant le début de la séance (pas pendant votre créneau de passage).</li>
+    </ul>
+  </div>
+
+  <h2>Grille d'évaluation</h2>
+  <div class="card">
+    <p class="note">Les 3 niveaux restent la base de l'évaluation technique, complétés par la maîtrise individuelle et la qualité de la présentation.</p>
+    <div class="niveau obligatoire"><b>Contenu technique — Niveau obligatoire (MVP)</b>
+      <p>Fonctionnalité principale, authentification, journalisation, tests positifs et négatifs réellement démontrés.</p>
+    </div>
+    <div class="niveau intermediaire"><b>Contenu technique — Niveaux intermédiaire et bonus</b>
+      <p>Intégration multi-composants, stockage persistant, interface, renforcement de la sécurité ; fonctionnalités bonus si présentes.</p>
+    </div>
+    <div class="niveau bonus"><b>Compréhension et maîtrise individuelle</b>
+      <p>Chaque membre du binôme est capable d'expliquer l'ensemble du projet et de répondre aux questions sur n'importe quelle partie, pas seulement celle qu'il a codée.</p>
+    </div>
+    <div class="niveau bonus"><b>Qualité de la présentation et de la démonstration</b>
+      <p>Respect du temps imparti, clarté du support, démonstration qui fonctionne (ou gérée proprement si un aléa survient grâce au filet de sécurité).</p>
+    </div>
+  </div>
+
+  <div class="livrable"><b>Livrable (déposé avant le début de la séance) :</b> support de présentation (3 à 5 diapositives).</div>
+
+  <h2>Glossaire de la séance</h2>
+  <div class="card">
+    <div class="overflow"><table>
+      <tr><th>Terme</th><th>Signification</th></tr>
+      <tr><td><b>Soutenance</b></td><td>Présentation orale d'un projet devant un formateur, incluant une démonstration et des questions</td></tr>
+      <tr><td><b>MVP</b></td><td><i>Minimum Viable Product</i> — version minimale d'un projet qui remplit son objectif essentiel</td></tr>
+    </table></div>
+  </div>
+
+  <div class="nav-foot"><a href="seance-11.html">← Séance 11</a><a href="index.html">Fin du module — Accueil</a></div>
+</main>
+</body>
+</html>
